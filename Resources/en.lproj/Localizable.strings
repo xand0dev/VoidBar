@@ -206,3 +206,52 @@
 "Back to 100%" = "Back to 100%";
 "None" = "None";
 "Allow VoidBar under System Audio Recording to change app volumes." = "Allow VoidBar under System Audio Recording to change app volumes.";
+
+/* Keep awake */
+"Mac is kept awake — click to allow sleep" = "Mac is kept awake — click to allow sleep";
+"Keep the Mac awake" = "Keep the Mac awake";
+"Scroll to change, click to mute" = "Scroll to change, click to mute";
+"Click to mute, scroll to change" = "Click to mute, scroll to change";
+
+/* Agents */
+"Agents" = "Agents";
+"Claude Code · Terminal" = "Claude Code · Terminal";
+"Claude Code · App" = "Claude Code · App";
+"The turn failed" = "The turn failed";
+"No agents running" = "No agents running";
+"Agent hooks are not set up" = "Agent hooks are not set up";
+"Claude Code and Codex sessions show up here as soon as they start working." = "Claude Code and Codex sessions show up here as soon as they start working.";
+"Register ~/.claude/hooks/agent-events.py in Claude Code and Codex to see their sessions live." = "Register ~/.claude/hooks/agent-events.py in Claude Code and Codex to see their sessions live.";
+"Unknown project" = "Unknown project";
+"log" = "log";
+"Read from Codex's logs: trust the hook with /hooks in Codex for live detail." = "Read from Codex's logs: trust the hook with /hooks in Codex for live detail.";
+"Needs your input" = "Needs your input";
+"subagent" = "subagent";
+"WORKING" = "WORKING";
+"THINKING" = "THINKING";
+"NEEDS YOU" = "NEEDS YOU";
+"DONE" = "DONE";
+"IDLE" = "IDLE";
+"Working" = "Working";
+"Thinking" = "Thinking";
+"Needs you" = "Needs you";
+"Done" = "Done";
+"Idle" = "Idle";
+"Open on hover" = "Open on hover";
+"Off: click the notch to open it. Dragging a file onto the notch always opens it." = "Off: click the notch to open it. Dragging a file onto the notch always opens it.";
+"Same account as %@" = "Same account as %@";
+
+/* Agent journey */
+"Prompts" = "Prompts";
+"Turns done" = "Turns done";
+"Tool calls" = "Tool calls";
+"Files edited" = "Files edited";
+"Subagents" = "Subagents";
+"Time at work" = "Time at work";
+"Back to all agents" = "Back to all agents";
+"Nothing yet — steps show up as the agent works." = "Nothing yet — steps show up as the agent works.";
+"Each square is one step: prompts and finished turns stand taller" = "Each square is one step: prompts and finished turns stand taller";
+"Click to see its journey" = "Click to see its journey";
+"New prompt" = "New prompt";
+"Subagent" = "Subagent";
+"Turn finished" = "Turn finished";

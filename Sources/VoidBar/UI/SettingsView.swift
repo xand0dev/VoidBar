@@ -72,6 +72,11 @@ struct SettingsView: View {
                     Toggle(localized("Opening animations"), isOn: $appearance.animations)
                         .toggleStyle(.switch)
                         .controlSize(.small)
+
+                    Toggle(localized("Open on hover"), isOn: $appearance.openOnHover)
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .help(localized("Off: click the notch to open it. Dragging a file onto the notch always opens it."))
                 } header: {
                     Text(localized("Appearance"))
                 } footer: {
@@ -127,7 +132,7 @@ struct SettingsView: View {
                                 Text(widget.id.title)
                                 if !tabOn {
                                     Text(localized("Its tab is off"))
-                                        .font(.system(size: 10.5))
+                                        .font(.system(size: 11))
                                         .foregroundStyle(.secondary)
                                 }
                             }

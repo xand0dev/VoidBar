@@ -203,9 +203,8 @@ struct TranslatePane: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Circle().fill(dot).frame(width: 5, height: 5)
-                Text(title.uppercased())
+                Text(title)
                     .font(Theme.micro)
-                    .tracking(0.9)
                     .foregroundStyle(Theme.secondary)
                 Spacer(minLength: 4)
                 accessory()

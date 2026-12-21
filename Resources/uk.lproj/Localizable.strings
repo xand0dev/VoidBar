@@ -202,3 +202,52 @@
 "Back to 100%" = "Повернути 100%";
 "None" = "Немає";
 "Allow VoidBar under System Audio Recording to change app volumes." = "Дозвольте VoidBar у розділі «Запис системного звуку», щоб змінювати гучність програм.";
+
+/* Keep awake */
+"Mac is kept awake — click to allow sleep" = "Mac не засинає — натисніть, щоб дозволити сон";
+"Keep the Mac awake" = "Не давати Mac засинати";
+"Scroll to change, click to mute" = "Коліщатко — гучність, клік — вимкнути";
+"Click to mute, scroll to change" = "Клік — вимкнути, коліщатко — гучність";
+
+/* Agents */
+"Agents" = "Агенти";
+"Claude Code · Terminal" = "Claude Code · Термінал";
+"Claude Code · App" = "Claude Code · Застосунок";
+"The turn failed" = "Хід завершився з помилкою";
+"No agents running" = "Агенти не працюють";
+"Agent hooks are not set up" = "Хуки агентів не налаштовано";
+"Claude Code and Codex sessions show up here as soon as they start working." = "Сесії Claude Code і Codex з'являться тут, щойно почнуть працювати.";
+"Register ~/.claude/hooks/agent-events.py in Claude Code and Codex to see their sessions live." = "Зареєструйте ~/.claude/hooks/agent-events.py у Claude Code і Codex, щоб бачити їхні сесії наживо.";
+"Unknown project" = "Невідомий проєкт";
+"log" = "лог";
+"Read from Codex's logs: trust the hook with /hooks in Codex for live detail." = "Прочитано з логів Codex: підтвердьте хук через /hooks у Codex, щоб бачити деталі наживо.";
+"Needs your input" = "Чекає на вас";
+"subagent" = "субагент";
+"WORKING" = "ПРАЦЮЄ";
+"THINKING" = "ДУМАЄ";
+"NEEDS YOU" = "ЧЕКАЄ НА ВАС";
+"DONE" = "ГОТОВО";
+"IDLE" = "ПРОСТІЙ";
+"Working" = "Працює";
+"Thinking" = "Думає";
+"Needs you" = "Чекає на вас";
+"Done" = "Готово";
+"Idle" = "Простій";
+"Open on hover" = "Відкривати при наведенні";
+"Off: click the notch to open it. Dragging a file onto the notch always opens it." = "Вимкнено: щоб відкрити, клацніть по чубчику. Перетягування файлу на чубчик відкриває завжди.";
+"Same account as %@" = "Той самий акаунт, що й %@";
+
+/* Agent journey */
+"Prompts" = "Запити";
+"Turns done" = "Завершено ходів";
+"Tool calls" = "Викликів інструментів";
+"Files edited" = "Змінено файлів";
+"Subagents" = "Сабагенти";
+"Time at work" = "Час роботи";
+"Back to all agents" = "Назад до всіх агентів";
+"Nothing yet — steps show up as the agent works." = "Поки порожньо — кроки з'являться, коли агент почне працювати.";
+"Each square is one step: prompts and finished turns stand taller" = "Кожен квадрат — один крок; запити й завершені ходи вищі";
+"Click to see its journey" = "Натисніть, щоб побачити його шлях";
+"New prompt" = "Новий запит";
+"Subagent" = "Сабагент";
+"Turn finished" = "Хід завершено";

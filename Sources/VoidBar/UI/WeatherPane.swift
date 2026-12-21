@@ -27,7 +27,7 @@ struct WeatherPane: View {
         VStack(alignment: .leading, spacing: 0) {
             if let location = weather.locationName {
                 HStack(spacing: 4) {
-                    Image(systemName: "location.fill").font(.system(size: 8, weight: .bold))
+                    Image(systemName: "location.fill").font(.system(size: 9, weight: .bold))
                     Text(location).font(Theme.captionEmphasis)
                 }
                 .foregroundStyle(Theme.secondary)
@@ -47,7 +47,7 @@ struct WeatherPane: View {
                 .foregroundStyle(Theme.secondary)
             if let range = range(weather.hourly) {
                 Text(range)
-                    .font(Theme.numeral(10.5, weight: .medium))
+                    .font(Theme.numeral(11, weight: .medium))
                     .foregroundStyle(Theme.tertiary)
                     .padding(.top, 2)
             }
@@ -78,7 +78,7 @@ struct WeatherPane: View {
                             .font(.system(size: 15))
                             .frame(height: 18)
                         Text(String(format: "%.0f°", hour.temperature))
-                            .font(Theme.numeral(12.5))
+                            .font(Theme.numeral(13))
                             .foregroundStyle(Theme.primary)
                     }
                     .frame(maxWidth: .infinity)

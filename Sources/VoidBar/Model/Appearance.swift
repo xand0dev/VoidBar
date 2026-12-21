@@ -78,6 +78,9 @@ final class Appearance: ObservableObject {
     @Published var aurora: AuroraMode { didSet { persist() } }
     @Published var auroraIntensity: Double { didSet { persist() } }
     @Published var animations: Bool { didSet { persist() } }
+    /// Off: the panel opens on a click on the notch, or when a file is dragged
+    /// onto it. On: the old behaviour, opening as soon as the pointer arrives.
+    @Published var openOnHover: Bool { didSet { persist() } }
     /// Bumped on every change; the panel uses it to redraw everything.
     @Published private(set) var version = 0
 
@@ -94,6 +97,7 @@ final class Appearance: ObservableObject {
         aurora = AuroraMode(rawValue: defaults.string(forKey: Keys.aurora) ?? "") ?? .content
         auroraIntensity = defaults.object(forKey: Keys.intensity) as? Double ?? 1
         animations = defaults.object(forKey: Keys.animations) as? Bool ?? true
+        openOnHover = defaults.object(forKey: Keys.openOnHover) as? Bool ?? false
         apply()
     }
 
@@ -103,6 +107,7 @@ final class Appearance: ObservableObject {
         static let aurora = "appearance.aurora"
         static let intensity = "appearance.auroraIntensity"
         static let animations = "appearance.animations"
+        static let openOnHover = "behaviour.openOnHover"
     }
 
     var accentColor: Color {
@@ -118,6 +123,7 @@ final class Appearance: ObservableObject {
         defaults.set(aurora.rawValue, forKey: Keys.aurora)
         defaults.set(auroraIntensity, forKey: Keys.intensity)
         defaults.set(animations, forKey: Keys.animations)
+        defaults.set(openOnHover, forKey: Keys.openOnHover)
         apply()
     }
 

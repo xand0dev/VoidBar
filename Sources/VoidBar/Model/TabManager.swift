@@ -89,17 +89,10 @@ final class TabManager: ObservableObject {
         configs.filter { $0.isEnabled }.map { $0.id }
     }
     
-    var leftRail: [NotchViewModel.Tab] {
+    /// The tab bar: enabled tabs in their groups, keeping the user's order
+    /// inside each group; empty groups are left out.
+    var barGroups: [[NotchViewModel.Tab]] {
         let active = activeTabs
-        if active.isEmpty { return [] }
-        let mid = Int(ceil(Double(active.count) / 2.0))
-        return Array(active.prefix(mid))
-    }
-    
-    var rightRail: [NotchViewModel.Tab] {
-        let active = activeTabs
-        if active.count <= 1 { return [] }
-        let mid = Int(ceil(Double(active.count) / 2.0))
-        return Array(active.suffix(from: mid))
+        return (0...3).map { group in active.filter { $0.group == group } }.filter { !$0.isEmpty }
     }
 }

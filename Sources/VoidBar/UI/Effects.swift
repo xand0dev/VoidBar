@@ -175,3 +175,85 @@ enum ArtworkTint {
         return (Double(hue), min(1, Double(saturation) * 1.2), max(0.55, Double(brightness)))
     }
 }
+
+// MARK: - Dot field
+
+/// The open panel's backdrop: a matrix of tiny lights, like the LED field of
+/// an instrument cluster, with a slow wave of brightness travelling through
+/// it in the colours of what the panel shows. Nothing is blurred — every dot
+/// is a crisp point — and it fades to pure black at the top, where the panel
+/// meets the notch.
+struct DotField: View {
+    let colors: [Color]
+    var intensity: Double = 1
+    /// Off with Reduce Motion or the app's own animation switch: the field
+    /// then stands still at its calm middle state.
+    var animated: Bool = true
+
+    private let pitch: CGFloat = 7
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animated)) { context in
+            let t = animated ? context.date.timeIntervalSinceReferenceDate : 0
+            Canvas(rendersAsynchronously: true) { gc, size in
+                let cols = Int(size.width / pitch) + 1
+                let rows = Int(size.height / pitch) + 1
+                let resolved = colors.isEmpty ? [Theme.accent] : colors
+                for row in 0..<rows {
+                    let y = CGFloat(row) * pitch + pitch / 2
+                    let fy = Double(y / size.height)
+                    // Dark at the top, where the panel is part of the notch.
+                    let rise = max(0, (fy - 0.12) / 0.88)
+                    guard rise > 0 else { continue }
+                    for col in 0..<cols {
+                        let x = CGFloat(col) * pitch + pitch / 2
+                        let fx = Double(x / size.width)
+                        // Two slow waves crossing; their sum lights the dots.
+                        let wave = 0.5 + 0.5 * sin(fx * 7.0 - t * 0.55 + sin(fy * 3.0 + t * 0.3) * 1.6)
+                        let swell = 0.5 + 0.5 * sin(fx * 2.3 + fy * 4.1 + t * 0.21)
+                        let level = pow(wave * 0.65 + swell * 0.35, 2.2) * rise * rise
+                        guard level > 0.02 else { continue }
+                        let index = min(resolved.count - 1, Int(fx * Double(resolved.count)))
+                        let radius = 0.55 + level * 0.75
+                        gc.fill(
+                            Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)),
+                            with: .color(resolved[index].opacity(min(1, level * 0.9 * intensity)))
+                        )
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(.easeInOut(duration: 1.2), value: colors)
+    }
+}
+
+// MARK: - Rim light
+
+/// The open panel's edge, lit like machined metal: a thin highlight that
+/// brightens where the pointer is, so the slab seems to catch the light.
+struct RimLight<S: Shape>: View {
+    let shape: S
+    /// The pointer's horizontal position over the panel, 0…1.
+    var focus: CGFloat
+
+    var body: some View {
+        shape
+            .stroke(
+                LinearGradient(
+                    stops: [
+                        .init(color: .white.opacity(0.05), location: 0),
+                        .init(color: .white.opacity(0.05), location: max(0, focus - 0.3)),
+                        .init(color: .white.opacity(0.34), location: focus),
+                        .init(color: .white.opacity(0.05), location: min(1, focus + 0.3)),
+                        .init(color: .white.opacity(0.05), location: 1),
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                ),
+                lineWidth: 1
+            )
+            .animation(.easeOut(duration: 0.35), value: focus)
+            .allowsHitTesting(false)
+    }
+}

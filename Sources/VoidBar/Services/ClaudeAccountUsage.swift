@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import LocalAuthentication
 
 /// Claude plan limits read from the account itself — the numbers `/usage`
 /// shows in Claude Code — fetched only when the user presses refresh.
@@ -38,6 +39,35 @@ enum ClaudeAccountUsage {
 
     static let keychainService = "Claude Code-credentials"
     static let endpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
+    static let profileEndpoint = URL(string: "https://api.anthropic.com/api/oauth/profile")!
+
+    /// Who a token belongs to, from the profile the service keeps: the
+    /// account id and the name it goes by. Best effort: nil if the service
+    /// does not say. The names in Claude Code's own files cannot be trusted
+    /// for this — a folder keeps the name of whoever signed in first, while
+    /// the token in the Keychain is whoever signed in last.
+    static func owner(token: String) async -> (id: String, name: String?)? {
+        var request = URLRequest(url: profileEndpoint, timeoutInterval: 15)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        guard let (data, response) = try? await session.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return parseOwner(object)
+    }
+
+    static func parseOwner(_ object: [String: Any]) -> (id: String, name: String?)? {
+        guard let account = object["account"] as? [String: Any],
+              let id = account["uuid"] as? String else { return nil }
+        let name = [account["display_name"], account["full_name"]]
+            .compactMap { $0 as? String }
+            .first { !$0.isEmpty }
+            ?? (account["email"] as? String).map { String($0.split(separator: "@").first ?? "") }
+        return (id, name)
+    }
 
     struct Credentials: Equatable {
         var accessToken: String
@@ -47,8 +77,11 @@ enum ClaudeAccountUsage {
 
     /// Reads the sign-in and asks the account. Call off the main thread: the
     /// Keychain read can show a system dialog and blocks until it is answered.
-    static func fetch(now: Date = Date()) async throws -> AgentUsage {
-        let credentials = try readCredentials()
+    /// `interactive: false` never shows the Keychain dialog: it reads the
+    /// sign-in only if the user already chose "Always Allow", and otherwise
+    /// fails quietly — so it is safe to call from a timer.
+    static func fetch(now: Date = Date(), interactive: Bool = true, service: String = keychainService) async throws -> AgentUsage {
+        let credentials = try readCredentials(interactive: interactive, service: service)
         if let expiresAt = credentials.expiresAt, expiresAt <= now { throw Failure.expired }
 
         var request = URLRequest(url: endpoint, timeoutInterval: 15)
@@ -71,20 +104,36 @@ enum ClaudeAccountUsage {
         guard status == 200 else { throw Failure.service(status) }
         guard var usage = parse(data, now: now) else { throw Failure.unreadable }
         usage.plan = credentials.plan
+        if let owner = await owner(token: credentials.accessToken) {
+            usage.accountID = owner.id
+            usage.accountName = owner.name
+        }
         return usage
     }
 
     // MARK: - Keychain
 
-    private static func readCredentials() throws -> Credentials {
-        let query: [String: Any] = [
+    private static func readCredentials(interactive: Bool, service: String) throws -> Credentials {
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: keychainService,
+            kSecAttrService as String: service,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne,
         ]
+        if !interactive {
+            let context = LAContext()
+            context.interactionNotAllowed = true
+            query[kSecUseAuthenticationContext as String] = context
+            // Claude Code keeps its token in the login keychain, whose
+            // access prompt ignores the context above: say "fail, don't
+            // ask" the old way too, so a background refresh never shows a
+            // dialog. Only the refresh button may ask.
+            query[kSecUseAuthenticationUI as String] = kSecUseAuthenticationUIFail
+        }
         var item: CFTypeRef?
+        if !interactive { SecKeychainSetUserInteractionAllowed(false) }
         let status = SecItemCopyMatching(query as CFDictionary, &item)
+        if !interactive { SecKeychainSetUserInteractionAllowed(true) }
         switch status {
         case errSecSuccess: break
         case errSecItemNotFound: throw Failure.notSignedIn

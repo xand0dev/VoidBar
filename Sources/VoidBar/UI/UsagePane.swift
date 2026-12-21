@@ -4,37 +4,24 @@ import SwiftUI
 /// five-hour and weekly windows is gone, and when each starts over.
 struct UsagePane: View {
     @ObservedObject var usage: AgentUsageStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            AgentCard(
-                name: "Claude Code",
-                symbol: "sparkle",
-                usage: usage.claude,
-                loaded: usage.loaded,
-                empty: .claudeSetup,
-                now: usage.checkedAt,
-                staleHint: usage.claude?.origin == .account
-                    ? localized("Press ↻ to refresh from your Claude account.")
-                    : localized("Status line numbers can be hours old. Press ↻ to read them from your Claude account."),
-                refreshing: usage.claudeRefreshing,
-                error: usage.claudeError,
-                refreshHelp: localized("Refresh from your Claude account"),
-                refresh: { Task { await usage.refreshClaudeFromAccount() } }
-            )
-            AgentCard(
-                name: "Codex",
-                symbol: "chevron.left.forwardslash.chevron.right",
-                usage: usage.codex,
-                loaded: usage.loaded,
-                empty: .codexMissing,
-                now: usage.checkedAt,
-                staleHint: localized("Updates after your next Codex response."),
-                refreshing: false,
-                error: nil,
-                refreshHelp: localized("Read Codex's logs again"),
-                refresh: { Task { await usage.refresh() } }
-            )
+        // The power bay: every subscription is a robot standing by its own
+        // battery. The battery is what is left of the five-hour window; the
+        // robot's mood says the same at a glance.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animates)) { context in
+            let t = animates ? context.date.timeIntervalSinceReferenceDate : 0
+            HStack(spacing: 0) {
+                ForEach(Array(bays.enumerated()), id: \.element.id) { index, bay in
+                    if index > 0 {
+                        Rectangle().fill(Theme.hairline).frame(width: 1).padding(.vertical, 14)
+                    }
+                    PowerBay(bay: bay, loaded: usage.loaded, now: usage.checkedAt,
+                             refreshing: bay.source == .codex ? false : usage.claudeRefreshing,
+                             t: t, seed: Double(index) * 1.3)
+                }
+            }
         }
         .padding(.top, 2)
         // Re-read while the tab is on screen. The files only change when one of
@@ -47,108 +34,190 @@ struct UsagePane: View {
             }
         }
     }
+
+    private var animates: Bool { Theme.palette.animations && !reduceMotion }
+
+    private var bays: [PowerBay.Model] {
+        var list: [PowerBay.Model] = []
+        let claudeRefresh: () -> Void = { Task { await usage.refreshClaudeFromAccount() } }
+        if usage.claudeAccounts.isEmpty {
+            list.append(.init(id: "claude", name: "Claude", source: .claudeCLI, usage: usage.claude,
+                              empty: .claudeSetup, error: usage.claudeError, note: nil,
+                              refreshHelp: localized("Refresh from your Claude account"), refresh: claudeRefresh))
+        } else {
+            for (index, state) in ClaudeAccountState.distinct(usage.claudeAccounts).enumerated() {
+                list.append(.init(
+                    id: state.id, name: state.name,
+                    // Same order and colours as the rings on the Overview.
+                    source: index == 0 ? .claudeCLI : .claudeApp,
+                    usage: state.usage, empty: .claudeSetup, error: state.error, note: nil,
+                    refreshHelp: localized("Refresh from your Claude account"), refresh: claudeRefresh
+                ))
+            }
+        }
+        list.append(.init(id: "codex", name: "Codex", source: .codex, usage: usage.codex,
+                          empty: .codexMissing, error: nil, note: nil,
+                          refreshHelp: localized("Read Codex's logs again"),
+                          refresh: { Task { await usage.refresh() } }))
+        return list
+    }
 }
 
-private struct AgentCard: View {
+/// One subscription: its robot, its battery, and the numbers beside them.
+private struct PowerBay: View {
     enum Empty { case claudeSetup, codexMissing }
 
-    let name: String
-    let symbol: String
-    let usage: AgentUsage?
+    struct Model: Identifiable {
+        let id: String
+        let name: String
+        let source: AgentSource
+        let usage: AgentUsage?
+        let empty: Empty
+        let error: String?
+        /// A remark that outranks the numbers, e.g. a duplicate sign-in.
+        let note: String?
+        let refreshHelp: String
+        let refresh: () -> Void
+    }
+
+    let bay: Model
     let loaded: Bool
-    let empty: Empty
-    /// The store's last read; a new value redraws the countdowns.
     let now: Date
-    /// Said when the numbers are over an hour old: they only move when the
-    /// tool itself reports, which is easy to forget.
-    let staleHint: String
     let refreshing: Bool
-    let error: String?
-    let refreshHelp: String
-    let refresh: () -> Void
+    let t: Double
+    let seed: Double
 
     @State private var copied = false
+    @State private var hovered = false
+    @State private var pokedAt: Double?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 7) {
-                IconChip(symbol: symbol, tint: Theme.accent, size: 20)
-                Text(name)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(Theme.primary)
-                if let plan = usage?.plan {
-                    Text(plan.uppercased())
-                        .font(.system(size: 8, weight: .bold))
-                        .tracking(0.6)
-                        .foregroundStyle(Theme.secondary)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Theme.surface))
-                }
-                Spacer(minLength: 4)
-                if let usage {
-                    Text(UsageFormat.updated(usage.recordedAt, now: now))
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(Theme.tertiary)
-                        .lineLimit(1)
-                }
-                Button(action: refresh) {
-                    Image(systemName: "arrow.clockwise")
-                        .rotationEffect(.degrees(refreshing ? 360 : 0))
-                        .animation(
-                            refreshing ? .linear(duration: 0.9).repeatForever(autoreverses: false) : .default,
-                            value: refreshing
-                        )
-                }
-                .buttonStyle(NotchButtonStyle(size: 22))
-                .disabled(refreshing)
-                .help(refreshHelp)
-            }
-
-            if let usage {
-                if let session = usage.session {
-                    WindowRow(title: localized("5 hours"), window: session, now: now)
-                }
-                if let weekly = usage.weekly {
-                    WindowRow(title: localized("Week"), window: weekly, now: now)
-                }
-                if let error {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(Theme.warning)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else if now.timeIntervalSince(usage.recordedAt) > 3600 {
-                    Label(staleHint, systemImage: "clock.arrow.circlepath")
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(Theme.tertiary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 8) {
+            header
+            Spacer(minLength: 0)
+            if let usage = bay.usage, let session = usage.session?.current(at: now) {
+                let left = max(0, 100 - session.usedPercent)
+                HStack(alignment: .bottom, spacing: 10) {
+                    AgentFigure(source: bay.source, state: Self.mood(left: left), t: t, scale: 0.82,
+                                seed: seed, hovered: hovered, pokedAt: pokedAt)
+                        .onHover { hovered = $0 }
+                        .onTapGesture { if t > 0 { pokedAt = t } }
+                    Battery(fraction: left / 100, tint: Self.tint(left: left), t: t)
+                        .frame(width: 24, height: 86)
+                        .padding(.bottom, 4)
+                    readout(left: left, usage: usage)
                 }
             } else if loaded {
                 emptyState
-                if let error {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(Theme.warning)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            } else {
-                Spacer(minLength: 0)
             }
             Spacer(minLength: 0)
+            footer
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .card(padding: 12)
+    }
+
+    // MARK: Parts
+
+    private var header: some View {
+        HStack(spacing: 6) {
+            AgentEmblem(source: bay.source)
+                .frame(width: 14, height: 14)
+            Text(verbatim: bay.name)
+                .font(Theme.display(13, weight: .bold))
+                .foregroundStyle(Theme.primary)
+                .lineLimit(1)
+                .fixedSize()
+            if let plan = bay.usage?.plan {
+                Text(plan.capitalized)
+                    .font(Theme.caption)
+                    .foregroundStyle(Theme.tertiary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            Spacer(minLength: 4)
+            Button(action: bay.refresh) {
+                Image(systemName: "arrow.clockwise")
+                    .rotationEffect(.degrees(refreshing ? 360 : 0))
+                    .animation(
+                        refreshing ? .linear(duration: 0.9).repeatForever(autoreverses: false) : .default,
+                        value: refreshing
+                    )
+            }
+            .buttonStyle(NotchButtonStyle(size: 20))
+            .disabled(refreshing)
+            .help(bay.refreshHelp)
+        }
+    }
+
+    private func readout(left: Double, usage: AgentUsage) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(localized("5 hours"))
+                .font(Theme.footnote)
+                .foregroundStyle(Theme.tertiary)
+            Text("\(Int(left.rounded()))%")
+                .font(Theme.numeral(26, weight: .semibold))
+                .foregroundStyle(Self.tint(left: left))
+                .contentTransition(.numericText())
+                .lineLimit(1)
+                .fixedSize()
+            Text(usage.session.map { UsageFormat.reset($0, now: now) } ?? "")
+                .font(Theme.footnote)
+                .foregroundStyle(Theme.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            if let weekly = usage.weekly?.current(at: now) {
+                HStack(spacing: 5) {
+                    Text(localized("Week"))
+                        .foregroundStyle(Theme.tertiary)
+                    Capsule().fill(Color.white.opacity(0.08))
+                        .overlay(alignment: .leading) {
+                            GeometryReader { geo in
+                                Capsule().fill(Theme.secondary)
+                                    .frame(width: geo.size.width * min(1, weekly.usedPercent / 100))
+                            }
+                        }
+                        .frame(height: 3)
+                    Text("\(Int(weekly.usedPercent.rounded()))%")
+                        .font(Theme.numeral(10, weight: .semibold))
+                        .foregroundStyle(Theme.secondary)
+                        .fixedSize()
+                }
+                .font(Theme.footnote)
+                .padding(.top, 5)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if let note = bay.note {
+            Label(note, systemImage: "person.2")
+                .font(Theme.footnote)
+                .foregroundStyle(Theme.warning)
+                .lineLimit(1)
+        } else if let error = bay.error {
+            Label(error, systemImage: "exclamationmark.triangle")
+                .font(Theme.footnote)
+                .foregroundStyle(Theme.warning)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if let usage = bay.usage {
+            Text(UsageFormat.updated(usage.recordedAt, now: now))
+                .font(Theme.footnote)
+                .foregroundStyle(Theme.tertiary)
+                .lineLimit(1)
+        }
     }
 
     @ViewBuilder
     private var emptyState: some View {
-        switch empty {
+        switch bay.empty {
         case .claudeSetup:
             VStack(alignment: .leading, spacing: 7) {
                 Text(localized("Press ↻ to read Pro and Max limits from your Claude account, or add VoidBar as the Claude Code status line."))
-                    .font(.system(size: 10.5))
+                    .font(Theme.caption)
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
@@ -167,50 +236,69 @@ private struct AgentCard: View {
                     .foregroundStyle(copied ? Theme.positive : Color.black)
                 }
                 .buttonStyle(.plain)
-                Text(localized("Paste it into ~/.claude/settings.json."))
-                    .font(.system(size: 9.5))
-                    .foregroundStyle(Theme.tertiary)
             }
             .animation(Theme.contentAnimation, value: copied)
         case .codexMissing:
             Text(localized("No Codex session yet. Limits appear after the first response."))
-                .font(.system(size: 10.5))
+                .font(Theme.caption)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
+
+    // MARK: Rules
+
+    /// Plenty left: content. Getting low: thinking it over. Nearly out:
+    /// alarmed. Empty: asleep until the window starts over.
+    static func mood(left: Double) -> AgentState {
+        switch left {
+        case ..<1: return .idle
+        case ..<15: return .waiting
+        case ..<40: return .thinking
+        default: return .done
+        }
+    }
+
+    static func tint(left: Double) -> Color {
+        switch left {
+        case ..<15: return Theme.critical
+        case ..<40: return Theme.warning
+        default: return Theme.positive
+        }
+    }
 }
 
-private struct WindowRow: View {
-    let title: String
-    let window: UsageWindow
-    let now: Date
+/// A battery standing on end: eight cells lit from the bottom. The top lit
+/// cell breathes while there is charge, like a charging indicator.
+private struct Battery: View {
+    let fraction: Double
+    let tint: Color
+    let t: Double
+
+    private let cells = 8
 
     var body: some View {
-        let current = window.current(at: now)
-        let fraction = current.usedPercent / 100
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Text(title)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Theme.secondary)
-                Spacer(minLength: 4)
-                Text("\(Int(current.usedPercent.rounded()))%")
-                    .font(Theme.numeral(13))
-                    .foregroundStyle(Theme.primary)
+        let lit = Int((fraction * Double(cells)).rounded(.up))
+        VStack(spacing: 3) {
+            Capsule().fill(Color.white.opacity(0.25)).frame(width: 10, height: 3)
+            VStack(spacing: 2.5) {
+                ForEach((0..<cells).reversed(), id: \.self) { cell in
+                    let on = cell < lit
+                    let top = cell == lit - 1
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(on ? tint : Color.white.opacity(0.05))
+                        .opacity(on && top && t > 0 ? 0.55 + 0.45 * (0.5 + 0.5 * sin(t * 3)) : 1)
+                        .shadow(color: on ? tint.opacity(0.7) : .clear, radius: on ? 3 : 0)
+                }
             }
-            CapsuleProgress(fraction: fraction, tint: UsageFormat.tint(for: current.usedPercent), height: 5)
-            HStack(spacing: 6) {
-                Text(UsageFormat.reset(window, now: now))
-                Spacer(minLength: 4)
-                // ChatGPT and Codex speak in what is left; saying both makes
-                // the numbers easy to check against them.
-                Text(localized("%d%% left", Int((100 - current.usedPercent).rounded())))
-            }
-            .font(.system(size: 9, weight: .medium).monospacedDigit())
-            .foregroundStyle(Theme.tertiary)
-            .lineLimit(1)
+            .padding(3)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+            )
         }
+        .accessibilityElement()
+        .accessibilityLabel(localized("%d%% left", Int((fraction * 100).rounded())))
     }
 }
 

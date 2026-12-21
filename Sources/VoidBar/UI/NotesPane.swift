@@ -176,7 +176,7 @@ private struct NoteRow: View {
                 .fill(isSelected ? Theme.accent : .clear)
                 .frame(width: 2.5, height: 14)
             Text(preview)
-                .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
+                .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
                 .foregroundStyle(isSelected ? Theme.primary : Theme.secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)

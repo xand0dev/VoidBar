@@ -4,7 +4,7 @@ import Combine
 @MainActor
 final class NotchViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable, Codable {
-        case home, media, sound, shelf, clipboard, snippets, calendar, timer, translate, notes, teleprompter, monitor, weather, tasks, usage
+        case home, media, sound, shelf, clipboard, snippets, calendar, timer, translate, notes, teleprompter, monitor, weather, tasks, usage, agents
         var id: String { rawValue }
 
         var symbol: String {
@@ -24,6 +24,7 @@ final class NotchViewModel: ObservableObject {
             case .weather: return "cloud.sun"
             case .tasks: return "checkmark.circle"
             case .usage: return "gauge.with.dots.needle.33percent"
+            case .agents: return "point.3.connected.trianglepath.dotted"
             }
         }
 
@@ -44,13 +45,31 @@ final class NotchViewModel: ObservableObject {
             case .weather: return localized("Weather")
             case .tasks: return localized("Tasks")
             case .usage: return localized("Usage")
+            case .agents: return localized("Agents")
             }
         }
 
         /// Off until chosen in Preferences: the system monitor is for the few
         /// who want it, and the usage tab only means something to people who
         /// run Claude Code or Codex.
-        var enabledByDefault: Bool { self != .monitor && self != .usage }
+        ///
+        /// The agents tab turns itself on once the hook feed exists — that is,
+        /// for whoever registered `agent-events.py`.
+        var enabledByDefault: Bool {
+            if self == .agents { return AgentActivityFiles.feedExists }
+            return self != .monitor && self != .usage
+        }
+
+        /// Where the tab sits in the bar: what is playing, work, small tools,
+        /// and the system.
+        var group: Int {
+            switch self {
+            case .home, .media, .sound: return 0
+            case .calendar, .tasks, .timer, .agents, .usage: return 1
+            case .shelf, .clipboard, .snippets, .notes, .translate, .teleprompter: return 2
+            case .monitor, .weather: return 3
+            }
+        }
 
         /// Tabs with a field in them. Landing on one hands it the keyboard, so
         /// that arriving and typing is a single move.
@@ -114,7 +133,11 @@ final class NotchViewModel: ObservableObject {
     let weather: WeatherStore
     let tickTick: TickTickStore
     let usage: AgentUsageStore
+    /// Observed directly by the island and the pane, not forwarded: it
+    /// changes with every tool call an agent makes.
+    let agents: AgentActivityStore
     let sound: SoundStore
+    let caffeine: CaffeineStore
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -133,7 +156,9 @@ final class NotchViewModel: ObservableObject {
         self.weather = WeatherStore()
         self.tickTick = TickTickStore()
         self.usage = AgentUsageStore()
+        self.agents = AgentActivityStore()
         self.sound = SoundStore()
+        self.caffeine = CaffeineStore()
         // Open on the first tab of the rail — the overview, unless it was
         // switched off or moved.
         tab = tabManager.activeTabs.first ?? .media
@@ -221,6 +246,7 @@ final class NotchViewModel: ObservableObject {
         calendar.start()
         monitor.start()
         sound.start()
+        agents.start()
 
         // Screenshots reach the shelf through here whether they were taken on
         // this Mac or on a phone: a copy made on the phone arrives in the same
@@ -244,8 +270,10 @@ final class NotchViewModel: ObservableObject {
         clipboard.stop()
         calendar.stop()
         monitor.stop()
+        agents.stop()
         // Taps go with the app anyway; stopping them first is just tidier.
         sound.stop()
+        caffeine.turnOff()
         weather.stop()
         // Whatever was typed makes it to disk even when quitting mid-thought.
         notes.flush()

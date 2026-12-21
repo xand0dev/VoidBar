@@ -32,9 +32,8 @@ struct TimerPane: View {
                         .font(Theme.numeral(30))
                         .foregroundStyle(Theme.primary)
                         .contentTransition(.numericText())
-                    Text(stateLabel.uppercased())
+                    Text(stateLabel)
                         .font(Theme.micro)
-                        .tracking(1)
                         .foregroundStyle(timer.state == .running ? Theme.accent : Theme.tertiary)
                 }
             }

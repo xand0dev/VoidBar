@@ -58,7 +58,7 @@ struct SoundPane: View {
             }
             Spacer(minLength: 0)
             HStack {
-                SectionLabel(text: localized("Microphone"))
+                SectionLabel(text: localized("Microphone")).fixedSize()
                 Spacer(minLength: 6)
                 DeviceMenu(devices: sound.inputs, current: sound.input) { sound.select(input: $0) }
             }
@@ -169,7 +169,7 @@ private struct AppRow: View {
                         .lineLimit(1)
                     if isNowPlaying {
                         Image(systemName: "music.note")
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(Theme.accent)
                     }
                 }
@@ -191,9 +191,11 @@ private struct AppRow: View {
                 sound.reset(app)
             } label: {
                 Text("\(Int(((app.muted ? 0 : app.gain) * 100).rounded()))%")
-                    .font(Theme.numeral(10.5, weight: .semibold))
+                    .font(Theme.numeral(11, weight: .semibold))
                     .foregroundStyle(app.gain == 1 && !app.muted ? Theme.secondary : Theme.primary)
-                    .frame(width: 36, alignment: .trailing)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(width: 44, alignment: .trailing)
             }
             .buttonStyle(.plain)
             .help(localized("Back to 100%"))
@@ -238,10 +240,12 @@ private struct DeviceMenu: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: current?.symbol ?? "speaker.wave.2")
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: 10, weight: .semibold))
                 Text(current?.name ?? localized("None"))
                     .font(Theme.captionEmphasis)
                     .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: 104, alignment: .leading)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 7, weight: .bold))
                     .foregroundStyle(Theme.tertiary)
