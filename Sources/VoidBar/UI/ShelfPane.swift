@@ -146,7 +146,7 @@ private struct ShelfCard: View {
                         .fill(Color.black.opacity(0.35))
                 )
             Text(item.name)
-                .font(.system(size: 9.5, weight: .medium))
+                .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(isSelected ? Theme.primary : Theme.secondary)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)

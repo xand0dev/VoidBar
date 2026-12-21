@@ -5,6 +5,7 @@ import SwiftUI
 /// a timer ring, the sky — and the right wing shows it live.
 struct DynamicIslandView: View {
     @ObservedObject var vm: NotchViewModel
+    @ObservedObject var agents: AgentActivityStore
 
     private var notchWidth: CGFloat { vm.geometry.notchSize.width }
     private var notchHeight: CGFloat { vm.geometry.notchSize.height }
@@ -60,6 +61,8 @@ struct DynamicIslandView: View {
         case .timer:
             RingGauge(progress: timerProgress, lineWidth: 2.5, tint: Theme.accent)
                 .frame(width: 18, height: 18)
+        case .agents:
+            AgentIslandGlyph(waiting: agents.summary.waiting > 0)
         case .weather:
             if let weather = vm.weather.weather {
                 Image(systemName: WeatherSymbols.symbol(for: weather.condition))
@@ -80,6 +83,20 @@ struct DynamicIslandView: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .fixedSize()
+        case .agents:
+            let summary = agents.summary
+            HStack(spacing: 4) {
+                if summary.waiting > 0 {
+                    Text("\(summary.waiting)")
+                        .foregroundStyle(Theme.warning)
+                }
+                if summary.active > 0 {
+                    Text("\(summary.active)")
+                        .foregroundStyle(.white)
+                }
+            }
+            .font(Theme.numeral(12))
+            .fixedSize()
         case .weather:
             if let weather = vm.weather.weather {
                 Text(String(format: "%.0f°", weather.temperature))
@@ -98,14 +115,43 @@ struct DynamicIslandView: View {
     // MARK: - Priority
 
     private enum Activity: Hashable {
-        case timer, media, weather
+        case timer, media, agents, weather
     }
 
-    /// A running timer outranks music, and music outranks the weather.
+    /// An agent waiting for you outranks everything; then a running timer,
+    /// music, agents at work, and the weather last.
     private var activity: Activity? {
+        if agents.summary.waiting > 0 { return .agents }
         if vm.timer.state == .running { return .timer }
         if vm.media.isPlaying { return .media }
+        if agents.summary.active > 0 { return .agents }
         if vm.weather.weather != nil { return .weather }
         return nil
+    }
+}
+
+/// The island's agent mark: a slow spin while agents work, an amber hand
+/// that breathes when one of them needs you.
+private struct AgentIslandGlyph: View {
+    let waiting: Bool
+    @State private var breathe = false
+
+    var body: some View {
+        Group {
+            if waiting {
+                Image(systemName: "hand.raised.fill")
+                    .foregroundStyle(Theme.warning)
+                    .scaleEffect(breathe ? 1.12 : 0.9)
+                    .opacity(breathe ? 1 : 0.7)
+                    .onAppear {
+                        withAnimation(.easeInOut(duration: 0.8).repeatForever()) { breathe = true }
+                    }
+            } else {
+                Image(systemName: "circle.hexagonpath")
+                    .foregroundStyle(AgentFormat.tint(.working))
+                    .symbolEffect(.rotate, options: .repeat(.continuous))
+            }
+        }
+        .font(.system(size: 12, weight: .semibold))
     }
 }

@@ -30,15 +30,25 @@ enum Theme {
 
     // MARK: Colour
 
-    static let primary = Color.white.opacity(0.94)
-    static let secondary = Color.white.opacity(0.58)
-    static let tertiary = Color.white.opacity(0.34)
-    static let quaternary = Color.white.opacity(0.16)
+    // Text on the panel's black. Secondary and tertiary both clear 4.5:1
+    // (about 7.5:1 and 5:1), so no readable text is ever faint by accident.
+    // Quaternary is for rules, tracks and glyph decoration — never for text.
+    //
+    // "Instrument": a black slab with machined recesses. Text is bone, not
+    // pure white — warmer, and it glows less against the black — and the
+    // greys below it are steel.
+    static let bone = Color(red: 0.93, green: 0.914, blue: 0.886)
+    static let primary = bone.opacity(0.96)
+    static let secondary = bone.opacity(0.66)
+    static let tertiary = bone.opacity(0.5)
+    static let quaternary = bone.opacity(0.16)
 
-    static let surface = Color.white.opacity(0.07)
-    static let surfaceHover = Color.white.opacity(0.12)
-    static let surfaceActive = Color.white.opacity(0.16)
-    static let hairline = Color.white.opacity(0.09)
+    /// The floor of a recess: a hair lighter than the slab around it.
+    static let well = Color(red: 0.055, green: 0.059, blue: 0.071)
+    static let surface = Color.white.opacity(0.06)
+    static let surfaceHover = Color.white.opacity(0.1)
+    static let surfaceActive = Color.white.opacity(0.14)
+    static let hairline = Color.white.opacity(0.08)
 
     /// The user's choices from Preferences → Appearance. Written only on the
     /// main thread by `Appearance`; read while views render.
@@ -50,6 +60,10 @@ enum Theme {
     static let positive = Color(red: 0.40, green: 0.84, blue: 0.58)
     static let warning = Color(red: 1.0, green: 0.74, blue: 0.36)
     static let critical = Color(red: 1.0, green: 0.43, blue: 0.41)
+    /// Status hues, fixed whatever the accent: a red palette must never make
+    /// "busy" look like "failed".
+    static let active = Color(red: 0.36, green: 0.78, blue: 0.86)
+    static let pending = Color(red: 0.62, green: 0.45, blue: 1)
 
     static var accentGradient: LinearGradient {
         LinearGradient(colors: [accent, accentDeep], startPoint: .leading, endPoint: .trailing)
@@ -67,16 +81,26 @@ enum Theme {
     // MARK: Type
 
     /// Large numerals: timers, temperatures, percentages.
+    /// Figures are set wide, like the engraved numerals of an instrument.
     static func numeral(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
-        .system(size: size, weight: weight, design: .rounded).monospacedDigit()
+        .system(size: size, weight: weight).width(.expanded).monospacedDigit()
     }
 
-    static let title = Font.system(size: 15, weight: .semibold)
+    /// Display type: the same wide cut, for names and headings.
+    static func display(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
+        .system(size: size, weight: weight).width(.expanded)
+    }
+
+    // The type scale: 9 · 10 · 11 · 12 · 13 · 15, then display numerals.
+    // Text uses these steps only; half sizes in between read as noise.
+    static let title = Font.system(size: 15, weight: .semibold).width(.expanded)
+    static let headline = Font.system(size: 13, weight: .semibold).width(.expanded)
     static let body = Font.system(size: 12)
     static let bodyEmphasis = Font.system(size: 12, weight: .medium)
-    static let caption = Font.system(size: 10.5)
-    static let captionEmphasis = Font.system(size: 10.5, weight: .medium)
-    static let micro = Font.system(size: 9, weight: .semibold)
+    static let caption = Font.system(size: 11)
+    static let captionEmphasis = Font.system(size: 11, weight: .medium)
+    static let footnote = Font.system(size: 10)
+    static let micro = Font.system(size: 10, weight: .medium)
 }
 
 // MARK: - Surfaces
@@ -87,31 +111,34 @@ struct Card: ViewModifier {
     var padding: CGFloat = 10
     var emphasis: Double = 1
 
+    /// A recess cut into the slab rather than a pane laid on top of it: a
+    /// flat floor, a shadow along the inside of the top edge, and a sliver
+    /// of light catching the lower lip.
     func body(content: Content) -> some View {
-        content
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return content
             .padding(padding)
             .background(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.085 * emphasis),
-                                Color.white.opacity(0.045 * emphasis),
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
+                shape
+                    .fill(Theme.well.opacity(0.92))
+                    .overlay(
+                        shape.fill(Color.white.opacity(0.025 * (emphasis - 1)))
                     )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                shape
                     .strokeBorder(
                         LinearGradient(
-                            colors: [Color.white.opacity(0.14), Color.white.opacity(0.04)],
+                            stops: [
+                                .init(color: .black.opacity(0.9), location: 0),
+                                .init(color: .black.opacity(0.0), location: 0.35),
+                                .init(color: .white.opacity(0.0), location: 0.7),
+                                .init(color: .white.opacity(0.11), location: 1),
+                            ],
                             startPoint: .top,
                             endPoint: .bottom
                         ),
-                        lineWidth: 0.75
+                        lineWidth: 1
                     )
                     .allowsHitTesting(false)
             )
@@ -141,13 +168,12 @@ extension View {
     }
 }
 
-/// Small caps label above a group of content.
+/// A quiet sentence-case label above a group of content.
 struct SectionLabel: View {
     let text: String
     var body: some View {
-        Text(text.uppercased())
+        Text(text)
             .font(Theme.micro)
-            .tracking(0.9)
             .foregroundStyle(Theme.tertiary)
             .lineLimit(1)
     }

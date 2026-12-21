@@ -15,6 +15,11 @@ MainActor.assumeIsolated {
         DemoCapture.run(app, into: directory)
         return
     }
+    // Live Agents tab to PNG; see AgentsSnapshot.
+    if let directory = AgentsSnapshot.requestedDirectory() {
+        AgentsSnapshot.run(app, into: directory)
+        return
+    }
     #endif
     let delegate = AppDelegate()
     app.delegate = delegate

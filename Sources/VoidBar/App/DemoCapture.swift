@@ -298,6 +298,54 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
         settle()
     }
 
+    /// The Overview in the states that matter at a glance: all calm, nothing
+    /// at all, and crowded with a dark record. Puts the gallery data back.
+    private func captureHomeStates(_ vm: NotchViewModel) {
+        let now = Date()
+        var calm = DemoScript.claudeUsage()
+        calm.session?.usedPercent = 12
+        var calmSecond = DemoScript.claudeUsage()
+        calmSecond.session?.usedPercent = 0
+        var calmCodex = DemoScript.codexUsage()
+        calmCodex.session?.usedPercent = 47
+        vm.usage.showDemo(claude: calm, codex: calmCodex, second: calmSecond)
+        vm.agents.showDemo(DemoGallery.agentSessions(now: now).filter { $0.recordedState != .waiting })
+        settle()
+        write(snapshot(), to: "gallery/92-home-calm.png")
+
+        vm.agents.showDemo([])
+        vm.tabManager.configs = vm.tabManager.configs.map {
+            TabManager.TabConfig(id: $0.id, isEnabled: $0.id == .home || $0.id == .agents || $0.id == .usage)
+        }
+        settle()
+        write(snapshot(), to: "gallery/93-home-empty.png")
+        vm.tabManager.configs = vm.tabManager.configs.map { TabManager.TabConfig(id: $0.id, isEnabled: true) }
+
+        var crowd = DemoGallery.agentSessions(now: now)
+        crowd[0].project = "progression-cortex-web"
+        var extra = crowd[2]
+        extra.sessionID = "e"
+        extra.project = "progression-cortex"
+        crowd.append(extra)
+        var hot = DemoScript.claudeUsage()
+        hot.session?.usedPercent = 97
+        vm.usage.showDemo(claude: hot, codex: DemoScript.codexUsage(), second: hot)
+        vm.agents.showDemo(crowd)
+        let dark = NSImage(size: NSSize(width: 300, height: 300), flipped: false) { rect in
+            NSColor(white: 0.03, alpha: 1).setFill(); rect.fill()
+            NSColor(white: 0.25, alpha: 1).setFill()
+            NSRect(x: 40, y: 140, width: 220, height: 24).fill()
+            return true
+        }
+        vm.media.showDemo(title: "LostFilm (Професіонали) — серія 4", artist: "IINA", album: "",
+                          source: DemoScript.source, artwork: dark, duration: 3400, position: 3317, isPlaying: false)
+        settle()
+        write(snapshot(), to: "gallery/94-home-crowded.png")
+        vm.media.clearDemo()
+
+        DemoGallery.fill(vm)
+    }
+
     /// One still per tab, every tab switched on, plus the folded island —
     /// the before/after material for design reviews.
     private func captureGallery() {
@@ -322,12 +370,20 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
             write(snapshot(), to: String(format: "gallery/%02d-%@.png", index + 1, tab.rawValue))
         }
 
+        // One agent's journey, opened as a click would.
+        vm.tab = .agents
+        vm.agents.focusedID = "\(AgentSource.claudeCLI.rawValue)/a"
+        settle()
+        write(snapshot(), to: "gallery/91-agent-journey.png")
+        vm.agents.focusedID = nil
+
         // The Overview with nothing playing: the grid takes the whole width.
         let artwork = vm.media.artwork
         vm.media.clearDemo()
         vm.tab = .home
         settle()
         write(snapshot(), to: "gallery/90-home-quiet.png")
+        captureHomeStates(vm)
         vm.media.showDemo(
             title: DemoScript.track.title,
             artist: DemoScript.track.artist,
@@ -644,8 +700,83 @@ private struct DemoStage: View {
 /// reading and writing their real files, calendars, and network sources.
 @MainActor
 enum DemoGallery {
+    /// Invented sessions for the Agents stage: one of each state, with
+    /// helpers under the busy one.
+    static func agentSessions(now: Date = Date()) -> [AgentSession] {
+        func session(_ source: AgentSource, _ id: String, _ project: String, _ state: AgentState,
+                     task: String, started: TimeInterval) -> AgentSession {
+            var s = AgentSession(source: source, sessionID: id, at: now.addingTimeInterval(-started))
+            s.project = project
+            s.recordedState = state
+            s.task = task
+            s.turnStartedAt = now.addingTimeInterval(-started)
+            s.lastEventAt = now
+            return s
+        }
+        var lead = session(.claudeCLI, "a", "VoidBar", .working, task: "Redesign the agents tab", started: 312)
+        lead.lastTool = ToolActivity(name: "Edit", summary: "AgentFigure.swift", running: true)
+        lead.subagents = [
+            SubagentActivity(id: "x1", kind: "Explore", task: "Find hook events", startedAt: now.addingTimeInterval(-40)),
+            SubagentActivity(id: "x2", kind: "Plan", task: "Sketch the stage", startedAt: now.addingTimeInterval(-30)),
+        ]
+        lead.journey = demoJourney(now: now)
+        var asks = session(.claudeApp, "b", "skillforge", .waiting, task: "Migrate the database", started: 95)
+        asks.waitingReason = "Bash · prisma migrate deploy"
+        let thinks = session(.codex, "c", "fitgym", .thinking, task: "Why does the timer drift?", started: 48)
+        var done = session(.codex, "d", "BLEmap", .done, task: "Write the README", started: 600)
+        done.turnEndedAt = now.addingTimeInterval(-120)
+        return [lead, asks, thinks, done]
+    }
+
+    /// A believable hour of work, fed through the same reducer as real events.
+    static func demoJourney(now: Date) -> AgentJourney {
+        var journey = AgentJourney()
+        var clock = now.addingTimeInterval(-58 * 60)
+        func event(_ name: String, tool: String? = nil, summary: String? = nil, task: String? = nil,
+                   kind: String? = nil, nested: Bool = false, gap: TimeInterval = 40) {
+            clock = clock.addingTimeInterval(gap)
+            journey.record(AgentEvent(time: clock, source: .claudeCLI, sessionID: "a", name: name,
+                                      tool: tool, summary: summary, subagentKind: kind, task: task), nested: nested)
+        }
+        let turns: [(String, [(String, String?)])] = [
+            ("Find why the island flickers", [("Grep", "isOpen"), ("Read", "NotchController.swift"), ("Read", "PointerWatcher.swift"),
+                                               ("Edit", "PointerWatcher.swift"), ("Bash", "swift test")]),
+            ("Track two Claude accounts", [("Read", "ClaudeAccountUsage.swift"), ("Agent", "Explore"), ("Write", "ClaudeAccounts.swift"),
+                                           ("Edit", "AgentUsageStore.swift"), ("Bash", "swift build"), ("Bash", "swift test")]),
+            ("Redesign the agents tab", [("Read", "AgentsPane.swift"), ("Agent", "Plan"), ("Write", "PixelHacker.swift"),
+                                         ("Edit", "AgentFigure.swift"), ("Bash", "swift build"), ("Edit", "AgentsPane.swift"),
+                                         ("Bash", "Scripts/bundle.sh")]),
+        ]
+        // A long first stretch, more steps than the trail can show.
+        for index in 0..<70 {
+            event("PreToolUse", tool: index % 9 == 0 ? "mcp__claude-in-chrome__computer" : "Bash",
+                  summary: "Check the real app's live status", gap: 6)
+        }
+        for (index, turn) in turns.enumerated() {
+            event("UserPromptSubmit", task: turn.0, gap: 120)
+            for (tool, summary) in turn.1 {
+                if tool == "Agent" {
+                    event("PreToolUse", tool: "Agent", summary: "Look around", kind: summary)
+                    event("PreToolUse", tool: "Grep", summary: "hook events", nested: true, gap: 8)
+                    event("PreToolUse", tool: "Read", summary: "agent-events.py", nested: true, gap: 8)
+                } else {
+                    event("PreToolUse", tool: tool, summary: summary)
+                }
+            }
+            if index == 1 { event("PostToolUseFailure", tool: "Bash", summary: "swift test") ; event("PreToolUse", tool: "Edit", summary: "ClaudeAccounts.swift"); event("PreToolUse", tool: "Bash", summary: "swift test") }
+            if index == 2 { event("PermissionRequest", tool: "Bash", summary: "rm -rf build") }
+            if index < 2 {
+                journey.turnsDone += 1
+                journey.activeSeconds += 9 * 60
+                journey.add(.done, localized("Turn finished"), turn.0, at: clock.addingTimeInterval(20))
+            }
+        }
+        return journey
+    }
+
     static func fill(_ vm: NotchViewModel) {
         let now = Date()
+        vm.agents.showDemo(agentSessions(now: now))
         vm.shelf.showDemo([
             ("Launch checklist.pdf", NSWorkspace.shared.icon(for: .pdf)),
             ("Hero shot.png", DemoArtwork.make(side: 256)),
@@ -709,7 +840,10 @@ enum DemoGallery {
         vm.monitor.networkDownloadSpeed = 2.4 * 1024 * 1024
         vm.monitor.networkUploadSpeed = 320 * 1024
         vm.teleprompter.text = "Hi, I'm showing VoidBar today. It lives in the MacBook notch, opens when you hover, and gets out of the way when you leave."
-        vm.usage.showDemo(claude: DemoScript.claudeUsage(), codex: DemoScript.codexUsage())
+        var second = DemoScript.claudeUsage()
+        second.session?.usedPercent = 91
+        second.weekly?.usedPercent = 22
+        vm.usage.showDemo(claude: DemoScript.claudeUsage(), codex: DemoScript.codexUsage(), second: second)
         vm.sound.showDemo()
     }
 }

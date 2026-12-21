@@ -24,6 +24,10 @@ final class PointerWatcher {
     /// tracks where the pointer is, and the panel is opened and closed by other
     /// things too — a drag, the menu bar, a tab that wants the keyboard.
     var isPanelOpen: () -> Bool = { false }
+    /// Whether arriving over the notch is enough to open it. When false, the
+    /// panel opens on a click there — or for a drag, which arrives with the
+    /// button already held and is the one reason to open without clicking.
+    var opensOnHover: () -> Bool = { false }
 
     /// Short enough to feel immediate, long enough that a pointer sweeping
     /// across the top of the screen does not trigger the panel.
@@ -53,6 +57,8 @@ final class PointerWatcher {
     private var isWarm = false
     private var lastPoint = CGPoint(x: -1, y: -1)
     private var lastMovedAt = Date.distantPast
+    /// The button state on the previous tick, to see a press begin.
+    private var wasPressed = false
 
     func start() {
         schedule(warm: false)
@@ -127,7 +133,28 @@ final class PointerWatcher {
             onInteractiveChange?(interactive)
         }
 
-        let inside = (isInside ? closeRect : openRect).contains(point)
+        var inside = (isInside ? closeRect : openRect).contains(point)
+
+        // Opening asks for intent unless hover is enough. A press that starts
+        // over the notch is a click; a button already held on arrival is a
+        // drag in progress (a file, most likely, on its way to the shelf).
+        // Sampled like the position, because no event monitor sees both.
+        let pressed = NSEvent.pressedMouseButtons & 1 != 0
+        defer { wasPressed = pressed }
+        if inside, !isInside, !opensOnHover(), !isDragging() {
+            let clicked = pressed && !wasPressed
+            let dragging = pressed && wasPressed
+            if !(clicked || dragging) {
+                awaitingSince = nil
+                inside = false
+            } else {
+                // Intent shown: open now, no dwell.
+                awaitingSince = nil
+                isInside = true
+                onChange?(true)
+                return
+            }
+        }
 
         // Whether the panel is open and where the pointer is are two separate
         // facts, and only one of them is tracked here. They are supposed to

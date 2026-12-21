@@ -7,6 +7,8 @@ struct NotchContentView: View {
     private var isOpen: Bool { vm.isOpen || vm.isDropTargeted }
     private var size: CGSize { vm.bodySize }
     private var topRadius: CGFloat { isOpen ? Theme.openTopRadius : Theme.collapsedTopRadius }
+    /// Where along the panel the pointer is, for the rim light.
+    @State private var rimFocus: CGFloat = 0.5
 
     var body: some View {
         // The shape is wider than the body by `topRadius` on each side: that
@@ -21,33 +23,31 @@ struct NotchContentView: View {
             .frame(width: size.width + 2 * topRadius, height: size.height)
             .shadow(color: .black.opacity(isOpen ? 0.55 : 0), radius: 22, y: 10)
 
-            // Light from below, in the colours of what is on screen.
+            // The LED field: a crisp dot matrix lit by a slow wave in the
+            // colours of what is on screen. Replaces the old blurred glow.
             if isOpen, appearance.aurora != .off {
-                Aurora(colors: auroraColors, intensity: auroraIntensity * appearance.auroraIntensity)
-                    .frame(width: size.width + 2 * topRadius, height: size.height)
-                    .clipShape(NotchShape(topRadius: topRadius, bottomRadius: Theme.openBottomRadius))
-                    .transition(.opacity.animation(.easeOut(duration: 0.5)))
+                DotField(
+                    colors: auroraColors,
+                    intensity: auroraIntensity * appearance.auroraIntensity * 3.5,
+                    animated: Theme.palette.animations
+                )
+                .frame(width: size.width + 2 * topRadius, height: size.height)
+                .clipShape(NotchShape(topRadius: topRadius, bottomRadius: Theme.openBottomRadius))
+                .transition(.opacity.animation(.easeOut(duration: 0.5)))
             }
 
-            // A hairline around the open panel, so it keeps its edge over a
-            // dark wallpaper or a black window. The top meets the display and
-            // stays unlined.
-            NotchShape(
-                topRadius: topRadius,
-                bottomRadius: isOpen ? Theme.openBottomRadius : Theme.collapsedBottomRadius
-            )
-            .stroke(
-                LinearGradient(
-                    colors: [Color.white.opacity(0.03), Color.white.opacity(0.13)],
-                    startPoint: .top,
-                    endPoint: .bottom
+            // The slab's edge catches the light where the pointer is. The top
+            // meets the display and stays unlined.
+            RimLight(
+                shape: NotchShape(
+                    topRadius: topRadius,
+                    bottomRadius: isOpen ? Theme.openBottomRadius : Theme.collapsedBottomRadius
                 ),
-                lineWidth: 1
+                focus: rimFocus
             )
             .frame(width: size.width + 2 * topRadius, height: size.height)
             .mask(Rectangle().padding(.top, 3))
             .opacity(isOpen ? 1 : 0)
-            .allowsHitTesting(false)
 
             if isOpen, Theme.palette.animations {
                 EdgeSweep(shape: NotchShape(topRadius: topRadius, bottomRadius: Theme.openBottomRadius))
@@ -66,14 +66,21 @@ struct NotchContentView: View {
             .clipped()
             
             if !isOpen {
-                DynamicIslandView(vm: vm)
+                DynamicIslandView(vm: vm, agents: vm.agents)
                     .transition(.opacity)
             }
         }
         .frame(width: size.width + 2 * topRadius, height: size.height, alignment: .top)
+        // Transparency from the header (next to the volume): see the screen through the open panel, e.g. during a call.
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(Theme.openAnimation, value: isOpen)
         .animation(Theme.paneAnimation, value: vm.tab)
+        .onContinuousHover(coordinateSpace: .local) { phase in
+            if case .active(let point) = phase, size.width > 0 {
+                let full = size.width + 2 * topRadius
+                rimFocus = min(1, max(0, point.x / max(full, 1)))
+            }
+        }
         // A new look repaints everything; views read the palette statically.
         .id(appearance.version)
     }
@@ -95,7 +102,7 @@ struct NotchContentView: View {
             return [Theme.accent, Theme.accentDeep, Color(red: 0.62, green: 0.45, blue: 1)]
         case .weather:
             return [Color(red: 0.35, green: 0.62, blue: 1), Color(red: 1, green: 0.78, blue: 0.4), Theme.accent]
-        case .monitor, .usage:
+        case .monitor, .usage, .agents:
             return [Theme.accent, Theme.positive, Theme.accentDeep]
         case .calendar, .tasks:
             return [Theme.accentDeep, Color(red: 0.62, green: 0.45, blue: 1), Theme.accent]
@@ -107,9 +114,11 @@ struct NotchContentView: View {
     /// Stronger where the panel is mostly imagery, softer behind text.
     private var auroraIntensity: Double {
         switch vm.tab {
-        case .home, .media, .timer, .weather: return 0.5
-        case .translate, .notes, .teleprompter, .snippets, .clipboard: return 0.28
-        default: return 0.38
+        // A tint behind the content, not a light show: anything stronger
+        // competes with the numbers and text in front of it.
+        case .home, .media, .timer, .weather: return 0.26
+        case .translate, .notes, .teleprompter, .snippets, .clipboard: return 0.12
+        default: return 0.18
         }
     }
 
@@ -124,14 +133,11 @@ struct NotchContentView: View {
     private var header: some View {
         HStack(spacing: 0) {
             if isOpen {
-                HStack(spacing: 6) {
-                    Image(systemName: vm.tab.symbol)
-                        .font(.system(size: 9, weight: .bold))
-                    Text(vm.tab.title.uppercased())
-                        .font(Theme.micro)
-                        .tracking(1)
-                }
-                .foregroundStyle(Theme.tertiary)
+                // The tab's name, engraved wide: the one heading the panel
+                // needs, so the panes themselves can do without.
+                Text(vm.tab.title)
+                    .font(Theme.display(12))
+                    .foregroundStyle(Theme.secondary)
                 .padding(.leading, 20)
                 .id(vm.tab)
                 .transition(.opacity)
@@ -155,9 +161,8 @@ struct NotchContentView: View {
     private var trailing: some View {
         switch vm.tab {
         case .home:
-            Text(Self.today.string(from: Date()).sentenceCased)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(Theme.tertiary)
+            // The menu bar already shows the date; the header stays quiet.
+            EmptyView()
         case .media:
             HStack(spacing: 6) {
                 if vm.media.track != nil {
@@ -195,6 +200,8 @@ struct NotchContentView: View {
             EmptyView()
         case .usage:
             EmptyView()
+        case .agents:
+            AgentsCounter(agents: vm.agents)
         case .tasks:
             if !vm.tickTick.tasks.isEmpty {
                 counter(vm.tickTick.tasks.filter { !$0.isCompleted }.count)
@@ -223,14 +230,15 @@ struct NotchContentView: View {
     // MARK: - Body
 
     private var content: some View {
-        HStack(spacing: 12) {
-            Rail(vm: vm, tabs: vm.tabManager.leftRail, side: -1)
+        // Content on top, every tab in one bar under it: one place to look,
+        // in a fixed order, instead of two rails at the panel's far edges.
+        VStack(spacing: 8) {
             panes
-            Rail(vm: vm, tabs: vm.tabManager.rightRail, side: 1)
+            TabBar(vm: vm, groups: vm.tabManager.barGroups)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 16)
         .padding(.top, 2)
-        .padding(.bottom, 14)
+        .padding(.bottom, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -286,6 +294,8 @@ struct NotchContentView: View {
             TasksPane(store: vm.tickTick)
         case .usage:
             UsagePane(usage: vm.usage)
+        case .agents:
+            AgentsPane(agents: vm.agents)
         }
     }
 }
@@ -301,7 +311,7 @@ private struct CaffeineButton: View {
             HapticManager.play(.alignment)
         } label: {
             Image(systemName: caffeine.isOn ? "cup.and.heat.waves.fill" : "cup.and.saucer")
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(caffeine.isOn ? Theme.accent : Color.white.opacity(0.4))
                 .frame(width: 24, height: 20)
                 .background(
@@ -321,8 +331,13 @@ private struct CaffeineButton: View {
 private struct HeaderTools: View {
     @ObservedObject var sound: SoundStore
     @ObservedObject var caffeine: CaffeineStore
+    @ObservedObject private var appearance = Appearance.shared
 
     private var level: Double { sound.muted ? 0 : sound.volume }
+
+    /// The slider stays dim until the pointer comes to it: always reachable,
+    /// never the brightest thing in the header.
+    @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 4) {
@@ -332,7 +347,7 @@ private struct HeaderTools: View {
             } label: {
                 Image(systemName: symbol)
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(level == 0 ? Theme.critical : Color.white.opacity(0.6))
+                    .foregroundStyle(level == 0 ? Theme.critical : Theme.secondary)
                     .frame(width: 20, height: 20)
                     .contentShape(Rectangle())
             }
@@ -345,9 +360,12 @@ private struct HeaderTools: View {
                 height: 3
             )
             .frame(width: 64)
+            .opacity(hovering ? 1 : 0.45)
             .disabled(!sound.volumeSettable)
             CaffeineButton(caffeine: caffeine)
         }
+        .onHover { hovering = $0 }
+        .animation(Theme.contentAnimation, value: hovering)
         .overlay(ScrollCatcher { delta in
             sound.setVolume(min(max(sound.volume + delta * 0.02, 0), 1))
         })
@@ -415,85 +433,105 @@ private struct NotesCounter: View {
 /// milliseconds, while one that came to choose stays put. The same dwell
 /// threshold is what separates "the mouse was flung across the top of the
 /// screen" from "the mouse came to the notch" in `PointerWatcher`.
-private struct Rail: View {
+/// Every tab in one row along the bottom, in groups. The current tab wears
+/// its name; the rest are icons that name themselves on hover. Switching is
+/// a click — hovering only highlights — so a pointer crossing the bar on its
+/// way somewhere never changes what the panel shows.
+private struct TabBar: View {
     @ObservedObject var vm: NotchViewModel
-    /// Which icons this rail carries — there are two rails now, one per side.
-    let tabs: [NotchViewModel.Tab]
-    /// -1 for the left rail, 1 for the right: which way the icons arrive from.
-    let side: CGFloat
+    let groups: [[NotchViewModel.Tab]]
 
     @State private var hovered: NotchViewModel.Tab?
-    /// The active highlight is one view that moves between icons.
     @Namespace private var indicator
 
-    /// Long enough to swallow a pass-through, short enough that a deliberate
-    /// hover still feels like it answered instantly.
-    private let dwell = Duration.milliseconds(150)
-
     var body: some View {
-        VStack(spacing: 1) {
-            ForEach(Array(tabs.enumerated()), id: \.element) { index, tab in
-                Button {
-                    vm.select(tab)
-                    HapticManager.play(.alignment)
-                } label: {
-                    Image(systemName: tab.symbol)
-                        .font(.system(size: 12, weight: vm.tab == tab ? .semibold : .medium))
-                        .frame(width: 30, height: 22)
-                        .background {
-                            if vm.tab == tab {
-                                RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous)
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [Color.white.opacity(0.22), Color.white.opacity(0.12)],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        )
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous)
-                                            .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.75)
-                                    )
-                                    .shadow(color: Theme.accent.opacity(0.35), radius: 6)
-                                    .matchedGeometryEffect(id: "active", in: indicator)
-                            } else if hovered == tab {
-                                RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous)
-                                    .fill(Theme.surface)
-                            }
-                        }
-                        .foregroundStyle(vm.tab == tab ? Color.white : Color.white.opacity(hovered == tab ? 0.8 : 0.4))
-                        .contentShape(RoundedRectangle(cornerRadius: Theme.controlRadius, style: .continuous))
-                        // A render-time transform. Growing the frame instead
-                        // would re-lay out the rail on every hover, and layout
-                        // that runs on pointer movement is exactly the kind
-                        // that shows up as a stutter.
-                        .scaleEffect(hovered == tab && vm.tab != tab ? 1.06 : 1)
+        HStack(spacing: 2) {
+            ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+                if index > 0 {
+                    Capsule()
+                        .fill(Theme.hairline)
+                        .frame(width: 1, height: 14)
+                        .padding(.horizontal, 5)
                 }
-                .buttonStyle(.plain)
-                .help(tab.title)
-                .reveal(delay: 0.06 + Double(index) * 0.035, dx: side * 12, dy: 0)
-                .onHover { inside in
-                    if inside {
-                        hovered = tab
-                    } else if hovered == tab {
-                        hovered = nil
-                    }
+                ForEach(group) { tab in
+                    item(tab)
                 }
             }
         }
-        .frame(width: 30)
-        .frame(maxHeight: .infinity, alignment: .center)
+        .padding(3)
+        // A groove cut into the slab, like the track of a selector switch.
+        .background(
+            Capsule(style: .continuous)
+                .fill(Theme.well)
+                .overlay(
+                    Capsule(style: .continuous).strokeBorder(
+                        LinearGradient(colors: [.black.opacity(0.9), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom),
+                        lineWidth: 1
+                    )
+                )
+        )
+        .frame(maxWidth: .infinity)
+        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: vm.tab)
         .animation(Theme.contentAnimation, value: hovered)
-        .animation(.spring(response: 0.34, dampingFraction: 0.78), value: vm.tab)
-        // Moving to another icon cancels the pending switch along with the
-        // task, so only the icon actually rested on ever wins.
-        .task(id: hovered) {
-            guard let hovered, hovered != vm.tab else { return }
-            try? await Task.sleep(for: dwell)
-            guard !Task.isCancelled else { return }
-            vm.select(hovered)
-            HapticManager.play(.alignment)
-        }
     }
 
+    private func item(_ tab: NotchViewModel.Tab) -> some View {
+        let selected = vm.tab == tab
+        return Button {
+            guard !selected else { return }
+            vm.select(tab)
+            HapticManager.play(.alignment)
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: tab.symbol)
+                    .font(.system(size: 11, weight: selected ? .semibold : .medium))
+                    .frame(width: 16)
+                if selected {
+                    Text(tab.title)
+                        .font(Theme.display(10.5, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .transition(.opacity)
+                }
+            }
+            .padding(.horizontal, selected ? 10 : 6)
+            .frame(height: 24)
+            .foregroundStyle(selected ? Theme.primary : (hovered == tab ? Theme.primary : Theme.tertiary))
+            .background {
+                if selected {
+                    // The selected position: a raised key with a lit
+                    // indicator under it, in the accent.
+                    Capsule(style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.16), Color.white.opacity(0.07)],
+                                startPoint: .top, endPoint: .bottom
+                            )
+                        )
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.75)
+                        )
+                        .overlay(alignment: .bottom) {
+                            Capsule()
+                                .fill(Theme.accent)
+                                .frame(width: 12, height: 2)
+                                .shadow(color: Theme.accent, radius: 4)
+                                .offset(y: 1)
+                        }
+                        .matchedGeometryEffect(id: "active", in: indicator)
+                } else if hovered == tab {
+                    Capsule(style: .continuous).fill(Theme.surface)
+                }
+            }
+            .contentShape(Capsule(style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .help(tab.title)
+        .accessibilityLabel(tab.title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .onHover { inside in
+            if inside { hovered = tab } else if hovered == tab { hovered = nil }
+        }
+    }
 }

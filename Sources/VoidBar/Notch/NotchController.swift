@@ -178,6 +178,7 @@ final class NotchController {
         pointer.closeRect = geometry.expandedHoverRect
         pointer.isDragging = { [weak root] in root?.isReceivingDrag ?? false }
         pointer.isPanelOpen = { [weak vm] in vm?.isOpen ?? false }
+        pointer.opensOnHover = { Appearance.shared.openOnHover }
         pointer.onChange = { [weak self] inside in
             self?.setOpen(inside)
         }

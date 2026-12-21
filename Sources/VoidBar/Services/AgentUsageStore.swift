@@ -35,6 +35,10 @@ struct AgentUsage: Equatable, Codable {
     var recordedAt: Date
     /// Where Claude's numbers came from; nil for Codex.
     var origin: Origin? = nil
+    /// The Claude account these numbers belong to, when the account said.
+    var accountID: String? = nil
+    /// The account's own name, as the service gives it.
+    var accountName: String? = nil
 
     enum Origin: String, Codable {
         /// The status line of one terminal session — as fresh as that
@@ -219,6 +223,10 @@ enum AgentUsageFiles {
 final class AgentUsageStore: ObservableObject {
     @Published private(set) var claude: AgentUsage?
     @Published private(set) var codex: AgentUsage?
+    /// Every Claude subscription on this Mac, each with its own limits. The
+    /// default account's usage is `claude`; the rest are read from their own
+    /// account only.
+    @Published private(set) var claudeAccounts: [ClaudeAccountState] = []
     /// Whether the first read has finished — so the pane can tell "nothing
     /// yet" from "still looking".
     @Published private(set) var loaded = false
@@ -250,8 +258,70 @@ final class AgentUsageStore: ObservableObject {
         }.value
         if claude != self.claude { self.claude = claude }
         if codex != self.codex { self.codex = codex }
+        let accounts = await Task.detached(priority: .utility) { () -> [ClaudeAccountState] in
+            ClaudeAccount.discover().map { account in
+                ClaudeAccountState(
+                    account: account,
+                    usage: account.isDefault ? claude : AgentUsageFiles.readClaude(account: account.snapshot, statusLine: account.snapshot)
+                )
+            }
+        }.value
+        let merged = accounts.map { state -> ClaudeAccountState in
+            var state = state
+            state.error = claudeAccounts.first { $0.id == state.id }?.error
+            return state
+        }
+        if merged != claudeAccounts { claudeAccounts = merged }
         loaded = true
         checkedAt = Date()
+        await refreshClaudeQuietly()
+    }
+
+    /// Puts a fresh reading in place for one account.
+    private func store(_ usage: AgentUsage, for account: ClaudeAccount) {
+        try? AgentUsageFiles.writeClaude(usage, to: account.snapshot)
+        var shown = usage
+        shown.origin = .account
+        if account.isDefault { claude = shown }
+        if let index = claudeAccounts.firstIndex(where: { $0.id == account.id }) {
+            claudeAccounts[index].usage = shown
+            claudeAccounts[index].error = nil
+        }
+    }
+
+    private func fail(_ error: Error, for account: ClaudeAccount) {
+        if let index = claudeAccounts.firstIndex(where: { $0.id == account.id }) {
+            claudeAccounts[index].error = error.localizedDescription
+        }
+    }
+
+    /// When the account was last asked without the user pressing anything.
+    private var quietAttemptAt = Date.distantPast
+
+    /// Keeps Claude's numbers live without the refresh button. The status
+    /// line only reports from terminal sessions, and the desktop app runs
+    /// none, so without this the card would show whatever a terminal said
+    /// weeks ago. At most every five minutes, and never with a dialog: if
+    /// macOS would ask about the Keychain, it quietly does nothing and the
+    /// refresh button stays the way to grant access.
+    private func refreshClaudeQuietly() async {
+        let now = Date()
+        guard now.timeIntervalSince(quietAttemptAt) >= 300, !claudeRefreshing else { return }
+        let stale = claudeAccounts.filter { state in
+            guard let recorded = state.usage?.recordedAt else { return true }
+            return now.timeIntervalSince(recorded) >= 300
+        }
+        guard !stale.isEmpty else { return }
+        quietAttemptAt = now
+        claudeRefreshing = true
+        defer { claudeRefreshing = false }
+        for state in stale {
+            let service = state.account.keychainService
+            let result: AgentUsage? = await Task.detached(priority: .utility) {
+                try? await ClaudeAccountUsage.fetch(interactive: false, service: service)
+            }.value
+            if let result { store(result, for: state.account) }
+        }
     }
 
     /// Asks the Claude account for its limits — only ever from the refresh
@@ -264,19 +334,24 @@ final class AgentUsageStore: ObservableObject {
         guard !claudeRefreshing else { return }
         claudeRefreshing = true
         defer { claudeRefreshing = false }
-        let result: Result<AgentUsage, Error> = await Task.detached(priority: .userInitiated) {
-            do { return .success(try await ClaudeAccountUsage.fetch()) } catch { return .failure(error) }
-        }.value
-        switch result {
-        case .success(let usage):
-            try? AgentUsageFiles.writeClaude(usage, to: AgentUsageFiles.claudeAccountSnapshot)
-            var shown = usage
-            shown.origin = .account
-            claude = shown
-            claudeError = nil
-        case .failure(let error):
-            claudeError = error.localizedDescription
+        let accounts = claudeAccounts.isEmpty
+            ? [ClaudeAccount(keychainService: ClaudeAccountUsage.keychainService, name: "Claude", isDefault: true)]
+            : claudeAccounts.map(\.account)
+        var firstError: String?
+        for account in accounts {
+            let service = account.keychainService
+            let result: Result<AgentUsage, Error> = await Task.detached(priority: .userInitiated) {
+                do { return .success(try await ClaudeAccountUsage.fetch(service: service)) } catch { return .failure(error) }
+            }.value
+            switch result {
+            case .success(let usage):
+                store(usage, for: account)
+            case .failure(let error):
+                fail(error, for: account)
+                if account.isDefault { firstError = error.localizedDescription }
+            }
         }
+        claudeError = firstError
         checkedAt = Date()
     }
 
@@ -307,10 +382,14 @@ final class AgentUsageStore: ObservableObject {
 extension AgentUsageStore {
     /// Capture-only: invented limits. See `DemoCapture`; nothing in a normal
     /// launch reaches this.
-    func showDemo(claude: AgentUsage?, codex: AgentUsage?) {
+    func showDemo(claude: AgentUsage?, codex: AgentUsage?, second: AgentUsage? = nil) {
         showsDemo = true
         self.claude = claude
         self.codex = codex
+        claudeAccounts = [
+            ClaudeAccountState(account: ClaudeAccount(keychainService: "demo-1", name: "Xand", isDefault: true), usage: claude),
+            ClaudeAccountState(account: ClaudeAccount(keychainService: "demo-2", name: "Xand2", isDefault: false), usage: second),
+        ]
         loaded = true
     }
 }
