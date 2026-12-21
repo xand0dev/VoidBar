@@ -334,8 +334,9 @@ struct Hexagon: Shape {
         var path = Path()
         let center = CGPoint(x: rect.midX, y: rect.midY)
         for corner in 0..<6 {
-            let angle = Double(corner) * .pi / 3 - .pi / 2
-            let point = CGPoint(x: center.x + rect.width / 2 * cos(angle), y: center.y + rect.height / 2 * sin(angle))
+            let angle = CGFloat(corner) * .pi / 3 - .pi / 2
+            let point = CGPoint(x: center.x + rect.width / 2 * CoreGraphics.cos(angle),
+                                y: center.y + rect.height / 2 * CoreGraphics.sin(angle))
             corner == 0 ? path.move(to: point) : path.addLine(to: point)
         }
         path.closeSubpath()
