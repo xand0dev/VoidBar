@@ -167,7 +167,11 @@
 .vb-log p { font: inherit; white-space: pre-wrap; max-width: none; } .vb-log .me { color: #fff; } .vb-log .q { color: #8B9099; } .vb-log .ok { color: #66D694; } .vb-log .no { color: #FFBD5C; } .vb-log b { color: #fff; font-weight: 600; }
 .vb-ask { margin: 8px 0 4px; padding: 13px 15px; border-radius: 10px; background: rgba(255,189,92,.09); box-shadow: inset 0 0 0 1px rgba(255,189,92,.5); color: #fff; } .vb-ask div { display: flex; gap: 8px; margin-top: 10px; }
 .vb-log button, .asks button { font: 600 14px/1 var(--body); letter-spacing: 0; padding: 15px 18px; border-radius: 9px; background: #2A2C31; color: #fff; } .vb-log button:hover, .asks button:hover { background: #3A3D42; } .vb-log button.go, .asks button.go { background: #F2F3F5; color: #0B0C0E; } .vb-log button.go:hover, .asks button.go:hover { background: #fff; }
-.vb-use { height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .vb-use .vb-card { padding: 12px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; } .vb-use p { display: flex; gap: 7px; align-items: center; font-size: 12px; } .vb-use img { width: 14px; height: 14px; } .vb-use strong { font-size: 34px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; } .vb-use .hot strong { color: #FF2A2A; } .vb-use small { font-size: 10.5px; color: rgba(237,233,226,.6); } .vb-use i { font-style: normal; color: #EDE9E2; margin-left: 4px; }
+.vb-use { height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); } .vb-use > div { padding: 6px 16px; border-left: 1px solid rgba(255,255,255,.08); } .vb-use > div:first-child { border: 0; }
+.vb-use p { display: flex; gap: 8px; align-items: center; font-size: 15px; } .vb-use p img { width: 17px; height: 17px; } .vb-use section { display: flex; gap: 18px; align-items: center; margin-top: 12px; } .vb-use span { display: grid; gap: 2px; }
+.vb-use strong { font-size: 34px; line-height: 1.15; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--tone); } .vb-use small { font-size: 11px; color: rgba(237,233,226,.65); } .vb-use small b { color: #EDE9E2; margin-left: 4px; }
+.vb-use .full { --tone: #66D694; } .vb-use .mid { --tone: #FFBD5C; } .vb-use .low { --tone: #FF6B66; }
+.vb-bat { width: 26px; height: 92px; flex: none; display: grid; gap: 2px; padding: 3px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.28); } .vb-bat u { border-radius: 2px; background: rgba(255,255,255,.06); } .vb-bat u.on { background: var(--tone); }
 
 /* Phone: the same panel as wide as the screen, taps instead of dragging */
 .vb-phone .vb-panel { left: 0; width: 100%; margin: 0; height: 312px; border-radius: 0 0 26px 26px; clip-path: inset(0 calc(50% - 82px) calc(100% - 44px) round 0 0 14px 14px); } .vb-phone.vb-open .vb-panel { clip-path: inset(0 0 0 0 round 0 0 26px 26px); }
@@ -181,7 +185,7 @@
 .vb-phone .vb-notes { grid-template-columns: 104px 1fr; } .vb-phone .vb-notes textarea { font-size: 16px; min-width: 0; } .vb-phone .vb-music { gap: 14px; } .vb-phone .vb-music .art { width: 92px; height: 92px; }
 @media (max-width: 620px) {
   .vb-tools input, .vb-tools button, .vb-limits, .vb-rec .t .vb-mono, .vb-rec + .vb-clock, .vb-j dl { display: none !important; }
-  .vb-use { gap: 6px; } .vb-desk .vb-use .vb-card { padding: 10px 8px; } .vb-use strong { font-size: 24px; }
+  .vb-use > div { padding: 6px 9px; } .vb-use section { gap: 9px; } .vb-bat { width: 18px; } .vb-use strong { font-size: 23px; }
   .vb-desk .vb-j { grid-template-columns: 116px 1fr; }
 }
 
