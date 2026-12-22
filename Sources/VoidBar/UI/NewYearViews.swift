@@ -8,7 +8,8 @@ import SwiftUI
 
 /// A repeatable value in 0..<1 for a numbered particle.
 private func scatter(_ index: Int, _ salt: Int) -> Double {
-    let x = sin(Double(index) * 127.1 + Double(salt) * 311.7) * 43758.5453
+    let phase: Double = Double(index) * 127.1 + Double(salt) * 311.7
+    let x: Double = sin(phase) * 43758.5453
     return x - x.rounded(.down)
 }
 
@@ -22,20 +23,26 @@ struct CubeSnow: View {
         TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !animated)) { context in
             let t = animated ? context.date.timeIntervalSinceReferenceDate : 0
             Canvas(rendersAsynchronously: true) { gc, size in
-                for index in 0..<count {
-                    let near = scatter(index, 1)
-                    let fall = (scatter(index, 2) + t * (0.035 + near * 0.05)).truncatingRemainder(dividingBy: 1)
-                    let sway = sin(t * (0.4 + near * 0.5) + Double(index)) * 7
-                    let side = 1.4 + near * 2.4
-                    let x = scatter(index, 3) * size.width + sway
-                    let y = fall * (size.height + 8) - 4
-                    let alpha = (0.10 + near * 0.28) * min(1, max(0, fall - 0.12) / 0.25)
-                    gc.fill(Path(CGRect(x: x, y: y, width: side, height: side)), with: .color(.white.opacity(alpha)))
-                }
+                for index in 0..<count { flake(index, at: t, in: size, context: gc) }
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    // The arithmetic here and below is spelled out in typed steps: the
+    // compiler CI uses gives up on it as single expressions.
+    private func flake(_ index: Int, at t: Double, in size: CGSize, context: GraphicsContext) {
+        let near: Double = scatter(index, 1)
+        let speed: Double = 0.035 + near * 0.05
+        let fall: Double = (scatter(index, 2) + t * speed).truncatingRemainder(dividingBy: 1)
+        let sway: Double = sin(t * (0.4 + near * 0.5) + Double(index)) * 7
+        let side: Double = 1.4 + near * 2.4
+        let x: Double = scatter(index, 3) * Double(size.width) + sway
+        let y: Double = fall * (Double(size.height) + 8) - 4
+        let fade: Double = min(1, max(0, fall - 0.12) / 0.25)
+        let alpha: Double = (0.10 + near * 0.28) * fade
+        context.fill(Path(CGRect(x: x, y: y, width: side, height: side)), with: .color(.white.opacity(alpha)))
     }
 }
 
@@ -55,20 +62,25 @@ struct CubeLights<S: Shape>: View {
             Canvas { gc, size in
                 let path = shape.path(in: CGRect(origin: .zero, size: size))
                 for (index, point) in Self.points(on: path, spacing: 17).enumerated() where point.y > 26 {
-                    let glow = 0.5 + 0.5 * sin(t * 2.1 + Double(index) * 1.9)
-                    let color = Self.tones[index % Self.tones.count]
-                    let inward = CGPoint(x: point.x + (size.width / 2 - point.x) * 0.008, y: point.y - (point.y > size.height - 6 ? 3 : 0))
-                    let halo = CGRect(x: inward.x - 6, y: inward.y - 6, width: 12, height: 12)
-                    gc.fill(Path(ellipseIn: halo), with: .radialGradient(
-                        Gradient(colors: [color.opacity(0.42 * glow), .clear]),
-                        center: inward, startRadius: 0, endRadius: 6))
-                    gc.fill(Path(CGRect(x: inward.x - 1.8, y: inward.y - 1.8, width: 3.6, height: 3.6)),
-                            with: .color(color.opacity(0.35 + 0.65 * glow)))
+                    light(index, near: point, at: t, in: size, context: gc)
                 }
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func light(_ index: Int, near point: CGPoint, at t: Double, in size: CGSize, context: GraphicsContext) {
+        let glow: Double = 0.5 + 0.5 * sin(t * 2.1 + Double(index) * 1.9)
+        let color: Color = Self.tones[index % Self.tones.count]
+        let x: CGFloat = point.x + (size.width / 2 - point.x) * 0.008
+        let y: CGFloat = point.y > size.height - 6 ? point.y - 3 : point.y
+        let halo = CGRect(x: x - 6, y: y - 6, width: 12, height: 12)
+        context.fill(Path(ellipseIn: halo), with: .radialGradient(
+            Gradient(colors: [color.opacity(0.42 * glow), .clear]),
+            center: CGPoint(x: x, y: y), startRadius: 0, endRadius: 6))
+        let cube = CGRect(x: x - 1.8, y: y - 1.8, width: 3.6, height: 3.6)
+        context.fill(Path(cube), with: .color(color.opacity(0.35 + 0.65 * glow)))
     }
 
     /// Points at even distances along a path.
@@ -81,11 +93,20 @@ struct CubeLights<S: Shape>: View {
             let length = hypot(end.x - start.x, end.y - start.y)
             var at = spacing - carried
             while at <= length, length > 0 {
-                points.append(CGPoint(x: start.x + (end.x - start.x) * at / length, y: start.y + (end.y - start.y) * at / length))
+                let part: CGFloat = at / length
+                points.append(CGPoint(x: start.x + (end.x - start.x) * part, y: start.y + (end.y - start.y) * part))
                 at += spacing
             }
             carried = (carried + length).truncatingRemainder(dividingBy: spacing)
             last = end
+        }
+        func blend(_ parts: [(CGFloat, CGPoint)]) -> CGPoint {
+            var sum = CGPoint.zero
+            for (weight, point) in parts {
+                sum.x += weight * point.x
+                sum.y += weight * point.y
+            }
+            return sum
         }
         func curve(_ at: (CGFloat) -> CGPoint) { for step in 1...10 { walk(to: at(CGFloat(step) / 10)) } }
         path.forEach { element in
@@ -97,17 +118,15 @@ struct CubeLights<S: Shape>: View {
             case .quadCurve(let to, let c):
                 guard let from = last else { return }
                 curve { t in
-                    let u = 1 - t
-                    return CGPoint(x: u * u * from.x + 2 * u * t * c.x + t * t * to.x,
-                                   y: u * u * from.y + 2 * u * t * c.y + t * t * to.y)
+                    let u: CGFloat = 1 - t
+                    return blend([(u * u, from), (2 * u * t, c), (t * t, to)])
                 }
             case .curve(let to, let c1, let c2):
                 guard let from = last else { return }
                 curve { t in
-                    let u = 1 - t
-                    let a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
-                    return CGPoint(x: a * from.x + b * c1.x + c * c2.x + d * to.x,
-                                   y: a * from.y + b * c1.y + c * c2.y + d * to.y)
+                    let u: CGFloat = 1 - t
+                    let uu: CGFloat = u * u, tt: CGFloat = t * t
+                    return blend([(uu * u, from), (3 * uu * t, c1), (3 * u * tt, c2), (tt * t, to)])
                 }
             case .closeSubpath:
                 break
@@ -128,24 +147,32 @@ struct CubeFireworks: View {
                 // A new burst every 0.7 s, each alive for 1.8 s.
                 let latest = Int(t / 0.7)
                 for burst in (latest - 2)...latest {
-                    let age = t - Double(burst) * 0.7
-                    guard age < 1.8 else { continue }
-                    let center = CGPoint(x: size.width * (0.1 + 0.8 * scatter(burst % 9973, 5)),
-                                         y: size.height * (0.2 + 0.4 * scatter(burst % 9973, 6)))
-                    let reach = (70 + 50 * scatter(burst % 9973, 7)) * (1 - exp(-3.2 * age))
-                    let color = [Cubes.top, Color(red: 1, green: 0.76, blue: 0.36), Color(white: 0.95)][abs(burst) % 3]
-                    for spark in 0..<44 {
-                        let angle = Double(spark) / 44 * 2 * .pi
-                        let far = reach * (0.45 + 0.55 * scatter(spark, burst % 97))
-                        let side = 4.2 * (1 - age / 1.8) + 0.6
-                        let rect = CGRect(x: center.x + cos(angle) * far - side / 2,
-                                          y: center.y + sin(angle) * far + 26 * age * age - side / 2, width: side, height: side)
-                        gc.fill(Path(rect), with: .color(color.opacity(0.75 * pow(1 - age / 1.8, 1.3))))
-                    }
+                    draw(burst, age: t - Double(burst) * 0.7, in: size, context: gc)
                 }
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func draw(_ burst: Int, age: Double, in size: CGSize, context: GraphicsContext) {
+        guard age < 1.8 else { return }
+        let seed: Int = burst % 9973
+        let centerX: Double = Double(size.width) * (0.1 + 0.8 * scatter(seed, 5))
+        let centerY: Double = Double(size.height) * (0.2 + 0.4 * scatter(seed, 6))
+        let spread: Double = 1 - exp(-3.2 * age)
+        let reach: Double = (70 + 50 * scatter(seed, 7)) * spread
+        let tones: [Color] = [Cubes.top, Color(red: 1, green: 0.76, blue: 0.36), Color(white: 0.95)]
+        let left: Double = 1 - age / 1.8
+        let color: Color = tones[abs(burst) % tones.count].opacity(0.75 * pow(left, 1.3))
+        let side: Double = 4.2 * left + 0.6
+        let drop: Double = 26 * age * age
+        for spark in 0..<44 {
+            let angle: Double = Double(spark) / 44 * 2 * Double.pi
+            let far: Double = reach * (0.45 + 0.55 * scatter(spark, burst % 97))
+            let x: Double = centerX + cos(angle) * far - side / 2
+            let y: Double = centerY + sin(angle) * far + drop - side / 2
+            context.fill(Path(CGRect(x: x, y: y, width: side, height: side)), with: .color(color))
+        }
     }
 }
