@@ -46,15 +46,18 @@ echo "==> encoding"
 # build/media for posts and launch pages; they are not committed.
 MEDIA="$ROOT/build/media"
 mkdir -p "$MEDIA"
-for scene in walkthrough usage-tour; do
+for scene in panel-tour limits-tour; do
     ffmpeg -v error -y -f concat -i "$WORK/$scene.ffconcat" \
         -vf "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p" \
         -c:v libx264 -preset slow -crf 14 -tune animation -movflags +faststart -an \
         "$MEDIA/$scene$SUFFIX.mp4"
     # The GIF is made from the MP4: video encoding smooths the aurora's
     # gradients, which the GIF palette then needs far fewer bytes to hold.
-    ffmpeg -v error -y -i "$MEDIA/$scene$SUFFIX.mp4" -vf "\
-fps=12,scale=800:-1:flags=lanczos,split[a][b];\
+    # It starts with the panel already open, so the first frame says something
+    # while the GIF loads or where autoplay is off; the loop is unchanged.
+    ffmpeg -v error -y -i "$MEDIA/$scene$SUFFIX.mp4" -filter_complex "\
+[0:v]split[x][y];[x]trim=start=2.4,setpts=PTS-STARTPTS[x1];[y]trim=end=2.4,setpts=PTS-STARTPTS[y1];\
+[x1][y1]concat=n=2:v=1,fps=12,scale=800:-1:flags=lanczos,split[a][b];\
 [a]palettegen=max_colors=96:stats_mode=diff:reserve_transparent=0[p];\
 [b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
         -loop 0 "$ASSETS/$scene$SUFFIX.gif"
@@ -74,6 +77,6 @@ if [ "$LANGUAGE" = en ]; then
     "$ROOT/Scripts/render-social-card.sh"
 fi
 
-for file in "$ASSETS"/walkthrough$SUFFIX.gif "$ASSETS"/usage-tour$SUFFIX.gif "$MEDIA"/*$SUFFIX.mp4; do
+for file in "$ASSETS"/panel-tour$SUFFIX.gif "$ASSETS"/limits-tour$SUFFIX.gif "$MEDIA"/*$SUFFIX.mp4; do
     echo "    $(basename "$file") $(( $(stat -f %z "$file") / 1024 )) KB"
 done

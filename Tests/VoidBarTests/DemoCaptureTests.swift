@@ -14,7 +14,7 @@ final class DemoCaptureTests: XCTestCase {
     }
 
     func testWalkthroughTellsTheREADMEStory() {
-        XCTAssertEqual(DemoScript.chapters, [.home, .timer, .translate, .clipboard])
+        XCTAssertEqual(DemoScript.chapters, [.home, .agents, .translate, .clipboard])
     }
 
     func testWalkthroughStepsAreOrderedAndFitTheLoop() {
@@ -51,7 +51,7 @@ final class DemoCaptureTests: XCTestCase {
     }
 
     func testUsageTourVisitsUsage() {
-        let tour = DemoScript.scenes.first { $0.name == "usage-tour" }
+        let tour = DemoScript.scenes.first { $0.name == "limits-tour" }
         XCTAssertEqual(tour?.chapters, [.home, .usage])
         XCTAssertEqual(tour?.steps.last?.action, .close)
     }
