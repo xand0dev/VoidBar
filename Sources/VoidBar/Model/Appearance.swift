@@ -81,6 +81,9 @@ final class Appearance: ObservableObject {
     /// Off: the panel opens on a click on the notch, or when a file is dragged
     /// onto it. On: the old behaviour, opening as soon as the pointer arrives.
     @Published var openOnHover: Bool { didSet { persist() } }
+    /// Snow, lights and the countdown, from 15 December to 14 January. Outside
+    /// those days it changes nothing, so it can stay on.
+    @Published var newYear: Bool { didSet { persist() } }
     /// Bumped on every change; the panel uses it to redraw everything.
     @Published private(set) var version = 0
 
@@ -98,6 +101,7 @@ final class Appearance: ObservableObject {
         auroraIntensity = defaults.object(forKey: Keys.intensity) as? Double ?? 1
         animations = defaults.object(forKey: Keys.animations) as? Bool ?? true
         openOnHover = defaults.object(forKey: Keys.openOnHover) as? Bool ?? false
+        newYear = defaults.object(forKey: Keys.newYear) as? Bool ?? true
         apply()
     }
 
@@ -108,12 +112,16 @@ final class Appearance: ObservableObject {
         static let intensity = "appearance.auroraIntensity"
         static let animations = "appearance.animations"
         static let openOnHover = "behaviour.openOnHover"
+        static let newYear = "appearance.newYear"
     }
 
     var accentColor: Color {
         if let rgb = preset.rgb { return Color(.sRGB, red: rgb.0, green: rgb.1, blue: rgb.2) }
         return custom
     }
+
+    /// Whether the panel wears the New Year look right now.
+    var isFestive: Bool { newYear && Season.isOn(Season.now()) }
 
     private func persist() {
         defaults.set(preset.rawValue, forKey: Keys.preset)
@@ -124,6 +132,7 @@ final class Appearance: ObservableObject {
         defaults.set(auroraIntensity, forKey: Keys.intensity)
         defaults.set(animations, forKey: Keys.animations)
         defaults.set(openOnHover, forKey: Keys.openOnHover)
+        defaults.set(newYear, forKey: Keys.newYear)
         apply()
     }
 

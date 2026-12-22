@@ -4,6 +4,10 @@ All notable changes to VoidBar are documented in this file. Versions before 0.6.
 
 ## [Unreleased]
 
+### Added
+
+- A New Year look, from 15 December to 14 January: cubes of snow behind the panel, a string of lights along its edge, and, when there is room beside the agents, the days left until the new year in the Overview. In the last hour of the year the clock counts down, and at midnight it shows the new year with fireworks. Switch it off in Preferences, under Appearance.
+
 ## [0.8.1] - 2026-12-22
 
 ### Fixed

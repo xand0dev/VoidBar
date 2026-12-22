@@ -100,30 +100,51 @@ struct CubeGeometry {
     }
 }
 
-/// The time in cubes, with the day above and the seconds beside.
+/// The time in cubes, with the day above and the seconds beside. With the New
+/// Year look it counts down the last hour of the year and then shows the new one.
 struct CubeClock: View {
     var large: Bool
+    var festive = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let date = context.date
+            let date = festive ? Season.now(context.date) : context.date
+            let face = festive ? Season.clock(date) : .time
             let parts = Calendar.current.dateComponents([.hour, .minute, .second], from: date)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
-                    Text(Self.day.string(from: date).lowercased())
-                    Spacer()
-                    Text(String(format: "%02d", parts.second ?? 0)).monospacedDigit()
+                    switch face {
+                    case .time:
+                        Text(Self.day.string(from: date).lowercased())
+                        Spacer()
+                        Text(String(format: "%02d", parts.second ?? 0)).monospacedDigit()
+                    case .countdown(_, let year):
+                        Text(localized("until %@", String(year)))
+                        Spacer()
+                    case .arrived:
+                        Text(localized("happy new year"))
+                        Spacer()
+                    }
                 }
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.35))
                 .padding(.horizontal, 6)
-                CubeField(text: String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0),
+                CubeField(text: Self.text(face, hour: parts.hour ?? 0, minute: parts.minute ?? 0),
                           cell: large ? 15 : 9, slots: large,
-                          colonLit: (parts.second ?? 0) % 2 == 0)
+                          colonLit: (parts.second ?? 0) % 2 == 0,
+                          everySecond: { if case .countdown = face { return true } else { return false } }())
             }
             .fixedSize()
         }
         .accessibilityElement(children: .combine)
+    }
+
+    static func text(_ face: Season.Clock, hour: Int, minute: Int) -> String {
+        switch face {
+        case .time: return String(format: "%02d:%02d", hour, minute)
+        case .countdown(let seconds, _): return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+        case .arrived(let year): return String(year)
+        }
     }
 
     private static let day: DateFormatter = {
@@ -141,6 +162,9 @@ struct CubeField: View {
     var slots = true
     /// The colon ticks with the seconds: up on even ones, sunk on odd.
     var colonLit = true
+    /// The text changes every second: cubes then switch at once, because the
+    /// wave takes longer than the second it would show.
+    var everySecond = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// When each cell last switched, and which way.
@@ -199,7 +223,7 @@ struct CubeField: View {
     }
 
     private func rebuild(from previous: Set<Int>, to next: Set<Int>, initial: Bool) {
-        guard !reduceMotion else { changes = [:]; return }
+        guard !reduceMotion, initial || !everySecond else { changes = [:]; return }
         let now = Date()
         let added = next.subtracting(previous)
         let removed = previous.subtracting(next)

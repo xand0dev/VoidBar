@@ -273,3 +273,10 @@
 "New prompt" = "Новий запит";
 "Subagent" = "Сабагент";
 "Turn finished" = "Хід завершено";
+
+/* New Year look */
+"New Year look" = "Новорічний вигляд";
+"Snow, lights and a countdown, from 15 December to 14 January." = "Сніг, вогники й відлік, з 15 грудня до 14 січня.";
+"until %@" = "до %@";
+"happy new year" = "з новим роком";
+"%1$@ in %2$d d" = "%1$@: ще %2$d дн.";
