@@ -80,6 +80,8 @@ struct AgentsPane: View {
             .padding(.horizontal, 4)
             .frame(minWidth: 640, alignment: sessions.count < 4 ? .center : .leading)
         }
+        // The badges stand a little above the figures' heads.
+        .scrollClipDisabled()
         .coordinateSpace(.named(AgentStation.space))
         // Where the pointer is on the stage, so every figure can look at it.
         .onContinuousHover(coordinateSpace: .named(AgentStation.space)) { phase in

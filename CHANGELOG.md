@@ -4,6 +4,12 @@ All notable changes to VoidBar are documented in this file. Versions before 0.6.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-22
+
+### Fixed
+
+- The badges above the agents (needs you, thinking, done) are no longer cut off at the top of the Agents tab.
+
 ## [0.8.0] - 2026-12-22
 
 Answer Claude Code from the notch, and set the agents up with one button.
@@ -104,7 +110,8 @@ The first public release: a downloadable, checksummed disk image built from sour
 - Copied-image handoff to the shelf through the macOS pasteboard.
 - English and Russian localization (Ukrainian replaced Russian in a later development version).
 
-[Unreleased]: https://github.com/xand0dev/VoidBar/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/xand0dev/VoidBar/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/xand0dev/VoidBar/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/xand0dev/VoidBar/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/xand0dev/VoidBar/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/xand0dev/VoidBar/releases/tag/v0.6.0
