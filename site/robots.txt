@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xand0dev.github.io/VoidBar/sitemap.xml

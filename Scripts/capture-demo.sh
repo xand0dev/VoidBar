@@ -1,5 +1,6 @@
 #!/bin/bash
-# Re-records the README walkthrough, the media still, and the social preview
+# Re-records the README walkthrough and Usage tour, the panel stills, and the
+# link previews
 # from the real panel views, filled with invented demo content.
 #
 # Needs ffmpeg. The capture runs a debug build with VOIDBAR_CAPTURE_DIR set;
@@ -59,19 +60,20 @@ fps=12,scale=800:-1:flags=lanczos,split[a][b];\
         -loop 0 "$ASSETS/$scene$SUFFIX.gif"
 done
 
-for still in media usage; do
-    ffmpeg -v error -y -i "$WORK/$still@2x.png" -vf "\
-split[a][b];[a]palettegen=max_colors=256[p];[b][p]paletteuse=dither=none" \
-        "$ASSETS/$still$SUFFIX.png"
-done
-
+# Stills of the panel for the README and website, cropped to the panel.
 if [ "$LANGUAGE" = en ]; then
-    ffmpeg -v error -y -i "$WORK/social-preview@2x.png" -vf "\
-scale=1280:640:flags=lanczos,split[a][b];[a]palettegen=max_colors=256[p];[b][p]paletteuse=dither=none" \
-        "$ASSETS/social-preview.png"
+    crop() { ffmpeg -v error -y -i "$1" -vf "crop=1400:524:${3:-160}:0" -q:v 2 "$ASSETS/$2.jpg"; }
+    for pair in 92-home-calm:overview 16-agents:agents 91-agent-journey:agent-journey \
+        15-usage:usage 02-media:media 03-sound:sound 04-shelf:shelf 05-clipboard:clipboard \
+        06-snippets:snippets 07-calendar:calendar 08-timer:timer 09-translate:translate \
+        10-notes:notes 11-teleprompter:teleprompter 12-monitor:monitor 13-weather:weather 14-tasks:tasks; do
+        crop "$WORK/gallery/${pair%%:*}.png" "${pair##*:}"
+    done
+    ffmpeg -v error -y -i "$WORK/gallery/00-collapsed.png" -vf "crop=860:90:430:0" -q:v 2 "$ASSETS/island.jpg"
+    # Link previews are rendered from docs/assets/src/social-card.html.
+    "$ROOT/Scripts/render-social-card.sh"
 fi
 
-for file in "$ASSETS"/walkthrough$SUFFIX.gif "$ASSETS"/usage-tour$SUFFIX.gif \
-    "$ASSETS"/media$SUFFIX.png "$ASSETS"/usage$SUFFIX.png "$MEDIA"/*$SUFFIX.mp4; do
+for file in "$ASSETS"/walkthrough$SUFFIX.gif "$ASSETS"/usage-tour$SUFFIX.gif "$MEDIA"/*$SUFFIX.mp4; do
     echo "    $(basename "$file") $(( $(stat -f %z "$file") / 1024 )) KB"
 done
