@@ -1,37 +1,8 @@
-// VoidBar site: the notch at the top of the page opens into the real panel,
-// and the agents scene draws sessions as isometric cube buildings.
+// VoidBar site: the tool previews, and the agents scene that draws sessions
+// as isometric cube buildings. The live demo is in demo.js.
 (() => {
   "use strict";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  /* ---------- The notch demo ---------- */
-  const demo = document.querySelector("[data-demo]");
-  if (demo) {
-    const notch = document.querySelector("[data-notch]");
-    const panel = demo.querySelector(".panel");
-    const shots = [...panel.querySelectorAll("img")];
-    const tabs = [...demo.querySelectorAll("[data-tab]")];
-    const caption = demo.querySelector("[data-caption]");
-
-    const setOpen = (open) => {
-      demo.classList.remove("intro-play");
-      demo.classList.toggle("open", open);
-      notch.setAttribute("aria-expanded", String(open));
-    };
-    const show = (name) => {
-      shots.forEach((img) => img.classList.toggle("on", img.dataset.shot === name));
-      tabs.forEach((t) => t.setAttribute("aria-pressed", String(t.dataset.tab === name)));
-      const t = tabs.find((t) => t.dataset.tab === name);
-      if (caption && t) caption.textContent = t.dataset.note || "";
-      shots.forEach((img) => { if (img.dataset.shot === name && img.loading === "lazy") img.loading = "eager"; });
-    };
-
-    notch.addEventListener("click", () => setOpen(!demo.classList.contains("open")));
-    tabs.forEach((t) => t.addEventListener("click", () => { setOpen(true); show(t.dataset.tab); }));
-
-    // The page starts open; CSS pours the panel out of the notch once on load.
-    show("overview");
-  }
 
   /* ---------- The "everything else" list previews ---------- */
   const tools = document.querySelector("[data-tools]");
