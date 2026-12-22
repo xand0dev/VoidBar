@@ -1,10 +1,9 @@
-// The live demo at the top of the page: a Mac desktop where the VoidBar panel
-// really opens. A port of the SwiftUI views, with an invented agent session.
+// The notch at the top of the page. It opens the VoidBar panel at its real size,
+// rebuilt from the SwiftUI views, with invented sessions, files and numbers.
 (() => {
   "use strict";
-  const screen = document.querySelector("[data-demo]");
-  if (!screen) return;
-  const hint = document.querySelector("[data-hint]");
+  const screen = document.body, root = document.querySelector("[data-demo]");
+  if (!root) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const now = () => Date.now();
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -45,11 +44,18 @@
   /* ---------- State ---------- */
   const TABS = [
     ["home", "Overview", 1], ["music", "Music", 1], ["sound", "Sound"], null,
-    ["calendar", "Calendar"], ["timer", "Timer", 1], ["tasks", "Tasks"], ["usage", "Usage"], ["agents", "Agents", 1], null,
+    ["calendar", "Calendar"], ["timer", "Timer", 1], ["tasks", "Tasks"], ["usage", "Usage", 1], ["agents", "Agents", 1], null,
     ["shelf", "Shelf", 1], ["clipboard", "Clipboard", 1], ["snippets", "Snippets"], ["translate", "Translate"], ["notes", "Notes", 1], ["teleprompter", "Teleprompter"], null,
     ["monitor", "Monitor"], ["weather", "Weather"],
   ];
   const titles = Object.fromEntries(TABS.filter(Boolean).map((t) => [t[0], t[1]]));
+  const ABOUT = {
+    home: "Clock, limits and agents at a glance", music: "Whatever plays, with seeking", sound: "Output, microphone, a slider per app",
+    calendar: "The next meeting and its join link", timer: "5, 10, 25 or 50 minutes of focus", tasks: "TickTick, from your private link", usage: "Claude and Codex limits", agents: "Who works and who waits",
+    shelf: "Files on their way somewhere", clipboard: "The last 40 copies, in memory only", snippets: "Text you paste often, searchable", translate: "Apple's Translation, on your Mac", notes: "A scratchpad that stays", teleprompter: "Scrolling notes for calls",
+    monitor: "CPU, memory and network", weather: "Now and the next hours",
+  };
+  const LIMITS = [["Personal", "claude", 38, 21, "2 h 10 min"], ["Work", "claude", 91, 64, "46 min"], ["Codex", "codex", 47, 30, "3 h 5 min"]];
   const TRACKS = [
     ["Graphite Hours", "Quiet Orbit", 214, "radial-gradient(circle at 60% 60%, #FFE3C2 0 4%, transparent 14%), linear-gradient(135deg, #1D2140, #4B3F78 55%, #E6956A)"],
     ["Red Tile", "Night Shift", 187, "conic-gradient(from 210deg at 55% 55%, #5A0609, #FF2A2A, #8E0A10, #1A0203, #5A0609)"],
@@ -58,7 +64,7 @@
   const FILES = [["Launch checklist.pdf", "PDF"], ["Hero shot.png", ""], ["Release notes.md", "MD"], ["Roadmap.key", "KEY"]];
   const T0 = now();
   const S = {
-    open: true, tab: "home", journey: null, touched: false, inside: false, dragging: false, everOpened: false,
+    open: false, tab: "home", journey: null, touched: false, inside: false, dragging: false, everOpened: false,
     volume: 62, muted: false, awake: false,
     track: null, playing: false, pos: 83,
     timer: { len: 1500, left: 1500, on: false, today: 3 },
@@ -80,14 +86,11 @@
   const fileIcon = ([name, kind]) => kind
     ? `<svg class="vb-ico" viewBox="0 0 44 52" aria-hidden="true"><path d="M5 2h23l11 11v37H5z" fill="#E9EAEC"/><path d="M28 2v11h11z" fill="#B9BCC2"/><path d="M12 21h20M12 27h20M12 33h12" stroke="#9DA1A8" stroke-width="2"/><text x="22" y="46" text-anchor="middle" font-size="8.5" font-weight="700" fill="#5E636B">${kind}</text></svg>`
     : `<svg class="vb-ico" viewBox="0 0 44 52" aria-hidden="true"><rect x="1" y="7" width="42" height="38" rx="3" fill="#E9EAEC"/><rect x="4" y="10" width="36" height="32" fill="#2A2C4F"/><path d="M4 42 18 22l9 12 5-6 8 14z" fill="#E6956A"/><circle cx="31" cy="18" r="4" fill="#FFE3C2"/></svg>`;
-  screen.innerHTML = `<div class="vb-desk">
-    <canvas class="vb-wall" aria-hidden="true"></canvas>
-    <div class="vb-menu" aria-hidden="true"><div><img src="media/icon.png" alt=""><b>Terminal</b><span>File</span><span>Edit</span><span>View</span><span>Window</span></div><div><span class="x">100%</span><span data-now></span></div></div>
-    ${FILES.map((f, i) => `<button type="button" class="vb-file" data-file="${i}" style="left:1010px;top:${42 + i * 95}px" aria-label="${f[0]}: put it on the shelf">${fileIcon(f)}${f[0]}</button>`).join("")}
-    <div class="vb-win vb-term"><header><i></i><i></i><i></i><span>skillforge</span></header><div class="vb-log" data-log role="log" tabindex="0" aria-label="Terminal with an invented agent session"></div></div>
-    <div class="vb-win vb-text"><header><i></i><i></i><i></i><span>Scratch</span></header><div><p>Copy a line, then open Clipboard in the notch.</p>
-      ${["#FF2A2A", "Ship it on Friday, not before.", "git rebase --onto main"].map((t) => `<button type="button" data-copy="${esc(t)}"><span>${esc(t)}</span><em>Copy</em></button>`).join("")}</div></div>
-    <div class="vb-panel" id="vb-panel" role="region" aria-label="VoidBar panel"><div class="vb-in">
+  const each = (q, f) => document.querySelectorAll(q).forEach(f);
+  each("[data-files]", (el) => { el.innerHTML = FILES.map((f, i) => `<button type="button" class="vb-file" data-file="${i}" aria-label="${f[0]}: put it on the shelf">${fileIcon(f)}<span>${f[0]}</span></button>`).join(""); });
+  each("[data-copies]", (el) => { el.innerHTML = ["#FF2A2A", "Ship it on Friday, not before.", "git rebase --onto main"].map((t) => `<button type="button" data-copy="${esc(t)}"><span>${esc(t)}</span><em>Copy</em></button>`).join(""); });
+  each("[data-tabs]", (el) => { el.innerHTML = TABS.filter(Boolean).map((t, i) => `<button type="button" data-tool="${i}" data-open="${t[0]}">${icon(t[0])}<span><b>${t[1]}</b>${ABOUT[t[0]]}</span></button>`).join(""); });
+  root.innerHTML = `<div class="vb-panel" id="vb-panel" role="region" aria-label="VoidBar panel"><div class="vb-in">
       <div class="vb-head"><h3 data-title></h3><div class="vb-tools"><span class="vb-count" data-count></span>
         <button type="button" data-mute aria-label="Mute"></button><input type="range" min="0" max="100" value="62" aria-label="Volume" data-vol>
         <button type="button" data-cup aria-pressed="false" aria-label="Keep the Mac awake">${icon("cup")}</button></div></div>
@@ -95,11 +98,11 @@
       <div class="vb-tabs" role="tablist" aria-label="VoidBar tabs">${TABS.map((t) => t ? `<button type="button" role="tab" class="${t[2] ? "" : "s"}" data-t="${t[0]}" aria-label="${t[1]}" title="${t[1]}">${icon(t[0])}<span>${t[1]}</span></button>` : "<hr>").join("")}</div>
     </div></div>
     <button type="button" class="vb-notch" data-notch aria-controls="vb-panel"><span data-wl></span><span data-wr></span></button>
-    <div class="vb-call" aria-hidden="true" data-call></div>
-  </div>`;
+    <div class="vb-call" data-call aria-live="polite"></div>`;
   const $ = (q) => screen.querySelector(q);
-  const desk = $(".vb-desk"), panel = $(".vb-panel"), inner = $(".vb-in"), notch = $("[data-notch]"), pane = $("[data-pane]"), log = $("[data-log]");
-  const say = (t) => { if (hint && hint.textContent !== t) hint.textContent = t; };
+  const panel = $(".vb-panel"), inner = $(".vb-in"), notch = $("[data-notch]"), pane = $("[data-pane]"), log = $("[data-log]");
+  const call = $("[data-call]"), say = (t) => { if (call.textContent !== t) call.textContent = t; };
+  const tell = (detail) => dispatchEvent(new CustomEvent("vb", { detail }));
 
   /* ---------- Cubes ---------- */
   const TONES = {
@@ -124,7 +127,7 @@
     c.strokeStyle = tone[3]; c.lineWidth = 0.6; c.beginPath(); c.moveTo(l, b); c.lineTo(l, t); c.lineTo(r, t); c.stroke();
   }
   function fit(canvas, w, h) {
-    const d = Math.min(3, (devicePixelRatio || 1) * Math.max(1, K));
+    const d = Math.min(3, (devicePixelRatio || 1) * 1);
     canvas.style.width = w + "px"; canvas.style.height = h + "px"; canvas.width = Math.ceil(w * d); canvas.height = Math.ceil(h * d);
     const c = canvas.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); return c;
   }
@@ -198,7 +201,7 @@
   /* ---------- Panes ---------- */
   const live = {
     home() {
-      const limits = [["Xand", 38], ["Xand2", 91], ["Codex", 47]];
+      const limits = LIMITS.map((l) => [l[0], l[2]]);
       const tr = S.track === null ? null : TRACKS[S.track];
       pane.innerHTML = `<div class="vb-home"><div class="vb-row">
         ${tr ? `<div class="vb-rec"><button type="button" class="vb-block cover" data-go="music" aria-label="Open Music"><i style="background:${tr[3]}"></i></button><div class="t"><div><strong>${tr[0]}</strong><span class="vb-mono">${tr[1]}</span></div><canvas data-trackbar></canvas><div class="vb-keys">${["prev", S.playing ? "pause" : "play", "next"].map((k) => `<button type="button" class="vb-block" data-key="${k}" aria-label="${k}">${icon(k)}</button>`).join("")}</div></div></div>` : ""}
@@ -233,8 +236,12 @@
       }
       pane.innerHTML = `<div class="vb-stage">${S.agents.map((a) => `<button type="button" class="vb-agent" data-agent="${a.id}"><span class="figs">${figure(a.src, a.state)}${a.subs ? figure(a.src, "working", 1).repeat(a.subs) : ""}</span><strong>${a.id}</strong><p><span class="st-${a.state}">${label[a.state]}</span><span class="vb-dimt" data-el="${a.id}">${elapsed(a)}</span></p><small class="${a.state === "waiting" ? "st-waiting" : ""}">${esc(a.detail)}</small></button>`).join("")}</div>`;
     },
+    usage() {
+      pane.innerHTML = `<div class="vb-use">${LIMITS.map(([n, src, now5, week, left]) => `<div class="vb-card ${now5 >= 80 ? "hot" : ""}"><p><img src="${mark(src)}" alt=""><b>${n}</b></p><strong>${now5}%</strong><canvas data-lim="${now5}"></canvas><small>5 hours, resets in ${left}</small><small>Week <i>${week}%</i></small></div>`).join("")}</div>`;
+      pane.querySelectorAll("[data-lim]").forEach((c) => bar(c, c.dataset.lim / 100, 12, small() ? 6 : 13, c.dataset.lim >= 80 ? "red" : "graphite"));
+    },
     shelf() {
-      pane.innerHTML = `<div class="vb-shelf${S.shelf.length ? "" : " empty"}">${S.shelf.length ? S.shelf.map((i) => `<div class="vb-card" data-card="${i}" title="Drag it out to the desktop">${fileIcon(FILES[i])}<span>${FILES[i][0]}</span></div>`).join("") : phone ? "Tap a file on the desktop to put it here" : "Drag a file from the desktop onto the notch"}</div>
+      pane.innerHTML = `<div class="vb-shelf${S.shelf.length ? "" : " empty"}">${S.shelf.length ? S.shelf.map((i) => `<div class="vb-card" data-card="${i}" title="Drag it out to the desktop">${fileIcon(FILES[i])}<span>${FILES[i][0]}</span></div>`).join("") : phone ? "Tap a file on the page to put it here" : "Drag a file from the page onto the notch"}</div>
         <div class="vb-foot"><span>${S.shelf.length && !phone ? "Drag out to use" : ""}</span>${S.shelf.length ? '<button type="button" data-clear="shelf">Clear</button>' : ""}</div>`;
     },
     clipboard() {
@@ -298,18 +305,22 @@
     clearTimeout(leave); if (S.open === open && panel.dataset.ready) return;
     S.open = open; panel.dataset.ready = 1;
     screen.classList.toggle("vb-open", open); inner.inert = !open; notch.setAttribute("aria-expanded", open);
-    if (open) render(); else { S.journey = null; island(); }
+    if (open) render(); else { S.journey = null; island(); if (skill.state !== "waiting") say(""); }
   }
   function select(tab) {
     S.tab = tab; S.journey = null; render();
     say({
-      home: "The clock shows your time and rebuilds itself every minute.", agents: "Click an agent to see what it has done.", music: "Press play, then look at the Overview and at the closed notch. There is no sound.",
-      timer: phone ? "Start it and close the panel: the notch counts down." : "Start it and move away: the notch counts down.", shelf: phone ? "Tap a file on the desktop to put it here." : "Drag a file from the desktop onto the notch. Drag it out when you need it.", clipboard: "Copy a line in the Scratch window and it lands here.", notes: "Type here. Nothing leaves this page.",
-    }[tab] || `${titles[tab]} is a picture in this demo. In the app it works like the rest.`);
+      home: "The clock shows your time and rebuilds itself every minute.", usage: "Work is at 91%, so it turned red.", agents: "Click an agent to see what it has done.", music: "Press play, then look at the Overview and at the closed notch. There is no sound.",
+      timer: phone ? "Start it and close the panel: the notch counts down." : "Start it and move away: the notch counts down.", shelf: S.shelf.length ? "Files stay here until you take them out." : "Nothing here yet. Files are further down this page.", clipboard: "Copy a line anywhere on this page with a Copy button and it lands here.", notes: "Type here. Nothing leaves this page.",
+    }[tab] || `${titles[tab]} is a picture here. In the app it works like the rest.`);
   }
+  // Each section says which tab the notch should open on.
+  let here = "";
+  const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) here = e.target.dataset.tab; }), { rootMargin: "-50% 0px -49% 0px" });
+  each("[data-tab]", (el) => seen.observe(el));
   notch.addEventListener("click", () => {
     S.touched = true; screen.classList.remove("vb-nudge");
-    if (!S.open) { S.tab = skill.state === "waiting" ? "agents" : S.tab; setOpen(true); select(S.tab); if (skill.state === "waiting") say("skillforge is waiting for a permission. Answer it in the terminal."); }
+    if (!S.open) { S.tab = skill.state === "waiting" ? "agents" : here || S.tab; setOpen(true); select(S.tab); if (skill.state === "waiting") say("skillforge is waiting for a permission. Answer it on the page."); }
     else setOpen(false);
   });
   const later = () => { clearTimeout(leave); if (!S.dragging) leave = setTimeout(() => { if (!S.inside && !panel.contains(document.activeElement?.closest?.("textarea"))) setOpen(false); }, 650); };
@@ -318,7 +329,7 @@
     el.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") { S.inside = false; later(); } });
     el.addEventListener("pointerdown", () => { S.touched = true; });
   });
-  desk.addEventListener("pointerdown", (e) => { if (!panel.contains(e.target) && !notch.contains(e.target) && !e.target.closest(".vb-file") && S.open && S.touched) setOpen(false); });
+  document.addEventListener("pointerdown", (e) => { if (S.open && !root.contains(e.target) && !e.target.closest(".vb-file, [data-open], [data-copy]")) setOpen(false); });
   screen.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && S.open) { S.touched = true; setOpen(false); notch.focus(); return; }
     if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && e.target.matches?.("[data-t]")) {
@@ -329,13 +340,15 @@
 
   /* ---------- Clicks inside the panel and on the desktop ---------- */
   function play(step) { if (S.track === null) S.track = 0; if (step) { S.track = (S.track + step + TRACKS.length) % TRACKS.length; S.pos = 0; } }
+  function shelfChanged() { tell({ shelf: S.shelf.length }); each("[data-file]", (f) => f.classList.toggle("away", S.shelf.includes(+f.dataset.file))); }
   function shelve(i) {
-    if (!S.shelf.includes(i)) S.shelf.push(i);
-    S.touched = true; screen.classList.remove("vb-nudge"); setOpen(true); select("shelf"); say(`${FILES[i][0]} is on the shelf. ${phone ? "" : "Switch windows, then drag it out."}`);
+    if (!S.shelf.includes(i)) S.shelf.push(i); shelfChanged();
+    S.touched = true; screen.classList.remove("vb-nudge"); setOpen(true); select("shelf"); say(`${FILES[i][0]} is on the shelf. ${phone ? "" : "Drag it out when you need it."}`);
   }
   screen.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
     if (d.t) select(d.t);
+    else if (d.open) { S.touched = true; screen.classList.remove("vb-nudge"); setOpen(true); select(d.open); if (d.tool) tool(+d.tool); }
     else if (d.go) select(d.go);
     else if (d.key) { if (d.key === "play") { play(); S.playing = true; } else if (d.key === "pause") S.playing = false; else play(d.key === "next" ? 1 : -1); render(); }
     else if (d.min) { S.timer.len = S.timer.left = d.min * 60; S.timer.on = false; render(); }
@@ -343,7 +356,7 @@
     else if ("reset" in d) { S.timer.left = S.timer.len; S.timer.on = false; render(); }
     else if (d.agent) { S.journey = d.agent; render(); }
     else if ("back" in d) { S.journey = null; render(); }
-    else if (d.clear) { S[d.clear] = []; render(); }
+    else if (d.clear) { S[d.clear] = []; if (d.clear === "shelf") shelfChanged(); render(); }
     else if (d.clip) { const c = S.clips.splice(+d.clip, 1)[0]; c[2] = now(); S.clips.unshift(c); render(); say("Copied again. In the app it is ready to paste."); }
     else if (d.note) { S.note = +d.note; render(); }
     else if ("new" in d) { S.notes.unshift(""); S.note = 0; render(); pane.querySelector("textarea").focus({ preventScroll: true }); }
@@ -357,8 +370,8 @@
     if (S.open && document.activeElement === document.body) { const [k, v] = Object.entries(d)[0] || []; const same = k && pane.querySelector(v ? `[data-${k}="${CSS.escape(v)}"]` : `[data-${k}]`); (same || $('[data-t][aria-selected="true"]')).focus({ preventScroll: true }); }
   });
   function copied(text) {
-    S.clips = [[/^https?:/.test(text) ? "link" : "text", text, now()], ...S.clips.filter((c) => c[1] !== text)].slice(0, 40);
-    if (S.open && S.tab === "clipboard") render(); say("Copied. Open Clipboard in the notch to see it.");
+    S.clips = [[/^https?:/.test(text) ? "link" : "text", text, now()], ...S.clips.filter((c) => c[1] !== text)].slice(0, 40); S.touched = true;
+    setOpen(true); select("clipboard"); say("Copied, and it is already in the notch.");
   }
   $("[data-vol]").addEventListener("input", (e) => { S.volume = +e.target.value; S.muted = false; header(); });
 
@@ -375,12 +388,12 @@
     if (!drag.ghost) {
       if (Math.hypot(dx, dy) < 5) return;
       S.dragging = true; S.touched = true; screen.classList.remove("vb-nudge");
-      drag.ghost = desk.appendChild(Object.assign(document.createElement("div"), { className: "vb-file drag", innerHTML: fileIcon(FILES[drag.i]) + FILES[drag.i][0] }));
+      say("Drop it on the notch");
+      drag.ghost = document.body.appendChild(Object.assign(document.createElement("div"), { className: "vb-desk vb-file drag", innerHTML: `${fileIcon(FILES[drag.i])}<span>${FILES[drag.i][0]}</span>` }));
     }
-    const r = screen.getBoundingClientRect(), x = (e.clientX - r.left) / K, y = (e.clientY - r.top) / K;
+    const x = e.clientX, y = e.clientY, mid = Math.abs(x - innerWidth / 2);
     drag.ghost.style.left = x - 46 + "px"; drag.ghost.style.top = y - 34 + "px";
-    drag.at = [x - 46, y - 34];
-    const over = S.open ? x > 210 && x < 910 && y < 262 : Math.abs(x - 560) < 190 && y < 90;
+    const over = S.open ? mid < 350 && y < 262 : mid < 220 && y < 110;
     if (drag.file && over && !S.open) { S.tab = "shelf"; setOpen(true); }
     if (drag.file && over && S.tab !== "shelf") { S.tab = "shelf"; render(); }
     drag.over = over; screen.classList.toggle("vb-over", over);
@@ -390,18 +403,28 @@
     d.ghost.remove(); S.dragging = false; screen.classList.remove("vb-over");
     if (d.file) {
       d.file.dataset.moved = 1; setTimeout(() => delete d.file.dataset.moved, 0);
-      if (d.over) { S.inside = true; shelve(d.i); } else { d.file.style.left = Math.max(0, Math.min(1028, d.at[0])) + "px"; d.file.style.top = Math.max(34, Math.min(610, d.at[1])) + "px"; if (S.open) later(); }
-    } else if (!d.over) { S.shelf = S.shelf.filter((i) => i !== d.i); render(); later(); say(`${FILES[d.i][0]} left the shelf.`); }
+      if (d.over) { S.inside = true; shelve(d.i); } else if (S.open) later();
+    } else if (!d.over) { S.shelf = S.shelf.filter((i) => i !== d.i); shelfChanged(); render(); later(); say(`${FILES[d.i][0]} left the shelf.`); }
   };
   addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
 
   /* ---------- The agent in the terminal ---------- */
+  // The same question, wherever the page shows it.
+  function asks() {
+    const w = skill.state === "waiting", d = skill.state === "done", key = w ? "w" : d ? "d" : "r";
+    each("[data-asks]", (el) => {
+      if (el.dataset.key === key) return; el.dataset.key = key;
+      el.innerHTML = w ? `<p><b>skillforge</b> May I run <code>prisma migrate deploy</b></code>?</p><div><button type="button" class="go" data-answer="yes">Allow</button><button type="button" data-answer="no">Deny</button></div>`.replace("</b></code>", "</code>")
+        : d ? '<p><b>skillforge</b> is done.</p><div><button type="button" data-again>Give it a new task</button></div>' : "<p><b>skillforge</b> is working. It will ask in a moment.</p>";
+    });
+  }
   let turn = 0;
   const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? Math.min(ms, 60) : ms));
   function line(html, cls) { const p = document.createElement("p"); if (cls) p.className = cls; p.innerHTML = html; log.append(p); log.scrollTop = log.scrollHeight; return p; }
   function agent(state, detail, step) {
     skill.state = state; if (detail) skill.detail = detail; if (step) { skill.log.unshift(step); if (step[0] !== "Asks" && step[0] !== "Done") skill.stats[1]++; if (step[0] === "Edit") skill.stats[2]++; }
     if (state === "done") skill.end = now();
+    tell({ wait: state === "waiting", done: state === "done" }); asks();
     if (S.open && S.tab === "agents") render(); else { if (S.open && S.tab === "home") chips(); header(); island(); }
   }
   async function run() {
@@ -414,11 +437,11 @@
     line("<b>Edit</b> prisma/schema.prisma"); agent("working", "Edit · schema.prisma", ["Edit", "schema.prisma"]); await wait(1200); if (!on()) return;
     const ask = line("", ""); ask.outerHTML = '<div class="vb-ask" data-ask>May I run <b>prisma migrate deploy</b>?<div><button type="button" class="go" data-answer="yes">Allow</button><button type="button" data-answer="no">Deny</button></div></div>'; log.scrollTop = log.scrollHeight;
     agent("waiting", "Bash · prisma migrate deploy", ["Asks", "prisma migrate deploy"]);
-    if (!S.touched && !S.inside) { setOpen(false); screen.classList.add("vb-nudge"); }
-    say(S.open ? "skillforge needs a permission. Answer it in the terminal." : `An agent in the terminal needs a permission, so the notch raised its hand. ${phone ? "Tap" : "Click"} it.`);
+    if (S.open) say("skillforge needs a permission. Answer it on the page.");
+    else { say("skillforge needs you"); screen.classList.add("vb-nudge"); setTimeout(() => screen.classList.remove("vb-nudge"), 7000); }
   }
   async function answer(yes) {
-    const me = ++turn, on = () => me === turn; $("[data-ask]")?.remove(); screen.classList.remove("vb-nudge"); S.touched = true; log.focus({ preventScroll: true });
+    const me = ++turn, on = () => me === turn; each("[data-ask]", (el) => el.remove()); const kept = document.activeElement === document.body; screen.classList.remove("vb-nudge"); S.touched = true; if (kept && log.getBoundingClientRect().top < innerHeight) log.focus({ preventScroll: true });
     if (yes) {
       line("<b>Bash</b> prisma migrate deploy"); agent("working", "Bash · prisma migrate deploy", ["Bash", "prisma migrate deploy"]); say("The hand is gone: skillforge is back at work."); await wait(1500); if (!on()) return;
       line("Migration applied", "ok"); line("<b>Edit</b> src/orders.ts"); agent("working", "Edit · orders.ts", ["Edit", "orders.ts"]); await wait(1600); if (!on()) return;
@@ -429,41 +452,28 @@
     line('<button type="button" data-again>Run it again</button>').style.marginTop = "8px"; log.scrollTop = log.scrollHeight;
   }
 
-  /* ---------- Wallpaper: a floor of graphite cubes, one of them red ---------- */
-  function wallpaper() {
-    const w = desk.clientWidth, h = desk.clientHeight, c = fit($(".vb-wall"), w, h), u = 46, a = u * 0.866, b = u * 0.5;
-    const bg = c.createLinearGradient(0, 0, w * 0.6, h); bg.addColorStop(0, "#3A3D44"); bg.addColorStop(1, "#15161A"); c.fillStyle = bg; c.fillRect(0, 0, w, h);
-    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let r = 0; r * b < h + 200; r++) for (let k = -1; k * 2 * a < w + 2 * a; k++) {
-      const x = k * 2 * a + (r % 2 ? a : 0), up = rnd() * 34, y = r * b * 1.5 - up, red = r === 9 && k === Math.floor(w / (2 * a)) - 5;
-      const f = red ? ["#C41A20", "#7A0A10", "#4A0508"] : [[56, 59, 66], [36, 38, 43], [25, 26, 30]].map((q) => `rgb(${q.map((v) => Math.round(v * (1.08 - y / h * 0.45 + rnd() * 0.06))).join()})`);
-      const poly = (color, pts) => { c.fillStyle = color; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.fill(); };
-      poly(f[1], [[x - a, y], [x, y + b], [x, y + b + 90], [x - a, y + 90]]); poly(f[2], [[x + a, y], [x, y + b], [x, y + b + 90], [x + a, y + 90]]); poly(f[0], [[x, y - b], [x + a, y], [x, y + b], [x - a, y]]);
-    }
-  }
+  /* ---------- The keys behind the tab list ---------- */
+  const tool = (i) => tell({ tool: i });
+  screen.addEventListener("pointerover", (e) => { const b = e.target.closest("[data-tool]"); if (b) tool(+b.dataset.tool); });
+  screen.addEventListener("focusin", (e) => { const b = e.target.closest("[data-tool]"); if (b) tool(+b.dataset.tool); });
 
   /* ---------- Fit, clocks, start ---------- */
-  let K = 1, phone = null;
+  let phone = null;
   const small = () => innerWidth <= 620;
   function resize() {
-    const w = screen.clientWidth, p = w < 700; if (!w) return;
-    K = p ? 1 : w / 1120; desk.style.setProperty("--k", K);
-    const flip = p !== phone; phone = p; screen.classList.toggle("vb-phone", p); $("[data-call]").textContent = p ? "Tap the notch" : "Click the notch";
-    if (p) screen.querySelectorAll(".vb-file").forEach((f, i) => { f.style.left = i * 25 + "%"; f.style.top = ""; });
-    else if (flip) screen.querySelectorAll(".vb-file").forEach((f, i) => { f.style.left = "1010px"; f.style.top = 42 + i * 95 + "px"; });
-    if (p && !live[S.tab]) S.tab = "home";
-    wallpaper(); if (S.open) render();
+    const p = innerWidth < 740; if (p === phone && !S.open) return;
+    phone = p; screen.classList.toggle("vb-phone", p); if (p && !live[S.tab]) S.tab = "home"; if (S.open) render();
   }
   function second() {
-    $("[data-now]").textContent = new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).repeat(phone ? 0 : 1) + "  " + hhmm();
     if (S.playing) { S.pos++; if (S.pos >= TRACKS[S.track][2]) { play(1); if (S.open) render(); } }
     if (S.timer.on && --S.timer.left <= 0) { S.timer.on = false; S.timer.left = S.timer.len; S.timer.today++; say("Session done. In the app you get a notification."); if (S.open && S.tab === "timer") render(); }
     if (S.open && !document.hidden) { live[S.tab]?.tick?.(); pane.querySelectorAll("[data-el]").forEach((t) => { t.textContent = elapsed(S.agents.find((a) => a.id === t.dataset.el)); }); }
     island();
   }
-  let seen = 0; new ResizeObserver(() => { cancelAnimationFrame(seen); seen = requestAnimationFrame(resize); }).observe(screen);
-  resize(); setOpen(true); second(); setInterval(second, 1000);
-  say("This is the panel, live. It will fold into the notch in a moment.");
-  let started = false;
-  new IntersectionObserver(([e], o) => { if (e.isIntersecting && !started) { started = true; o.disconnect(); setTimeout(run, reduce ? 0 : 900); } }, { threshold: 0.3 }).observe(screen);
+  let last = 0; addEventListener("resize", () => { if (innerWidth !== last) { last = innerWidth; resize(); } });
+  resize(); log.innerHTML = ""; setOpen(false); second(); setInterval(second, 1000); setTimeout(run, reduce ? 0 : 1600);
+
+  // The bar takes over the Download button once the first one has scrolled away.
+  const first = document.querySelector("[data-cta]");
+  new IntersectionObserver(([e]) => screen.classList.toggle("past", !e.isIntersecting)).observe(first);
 })();
