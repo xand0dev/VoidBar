@@ -387,8 +387,8 @@ extension AgentUsageStore {
         self.claude = claude
         self.codex = codex
         claudeAccounts = [
-            ClaudeAccountState(account: ClaudeAccount(keychainService: "demo-1", name: "Xand", isDefault: true), usage: claude),
-            ClaudeAccountState(account: ClaudeAccount(keychainService: "demo-2", name: "Xand2", isDefault: false), usage: second),
+            ClaudeAccountState(account: ClaudeAccount(keychainService: "demo-1", name: "Home", isDefault: true), usage: claude),
+            ClaudeAccountState(account: ClaudeAccount(keychainService: "demo-2", name: "Work", isDefault: false), usage: second),
         ]
         loaded = true
     }

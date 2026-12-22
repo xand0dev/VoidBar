@@ -730,10 +730,10 @@ enum DemoGallery {
             SubagentActivity(id: "x2", kind: "Plan", task: "Sketch the stage", startedAt: now.addingTimeInterval(-30)),
         ]
         lead.journey = demoJourney(now: now)
-        var asks = session(.claudeApp, "b", "skillforge", .waiting, task: "Migrate the database", started: 95)
+        var asks = session(.claudeApp, "b", "storefront", .waiting, task: "Migrate the database", started: 95)
         asks.waitingReason = "Bash · prisma migrate deploy"
-        let thinks = session(.codex, "c", "fitgym", .thinking, task: "Why does the timer drift?", started: 48)
-        var done = session(.codex, "d", "BLEmap", .done, task: "Write the README", started: 600)
+        let thinks = session(.codex, "c", "tempo", .thinking, task: "Why does the timer drift?", started: 48)
+        var done = session(.codex, "d", "atlas", .done, task: "Write the README", started: 600)
         done.turnEndedAt = now.addingTimeInterval(-120)
         return [lead, asks, thinks, done]
     }

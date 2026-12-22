@@ -55,7 +55,7 @@
     shelf: "Files on their way somewhere", clipboard: "The last 40 copies, in memory only", snippets: "Text you paste often, searchable", translate: "Apple's Translation, on your Mac", notes: "A scratchpad that stays", teleprompter: "Scrolling notes for calls",
     monitor: "CPU, memory and network", weather: "Now and the next hours",
   };
-  const LIMITS = [["Personal", "claude", 38, 21, "2 h 10 min"], ["Work", "claude", 91, 64, "46 min"], ["Codex", "codex", 47, 30, "3 h 5 min"]];
+  const LIMITS = [["Home", "claude", 38, 21, "2 h 10 min"], ["Work", "claude", 91, 64, "46 min"], ["Codex", "codex", 47, 30, "3 h 5 min"]];
   const TRACKS = [
     ["Graphite Hours", "Quiet Orbit", 214, "radial-gradient(circle at 60% 60%, #FFE3C2 0 4%, transparent 14%), linear-gradient(135deg, #1D2140, #4B3F78 55%, #E6956A)"],
     ["Red Tile", "Night Shift", 187, "conic-gradient(from 210deg at 55% 55%, #5A0609, #FF2A2A, #8E0A10, #1A0203, #5A0609)"],
@@ -73,9 +73,9 @@
     notes: ["Release checklist\n- Update the changelog\n- Check the disk image", "Call the design team at 16:00"], note: 0,
     agents: [
       { id: "VoidBar", src: "claude", state: "working", start: T0 - 312e3, detail: "Edit · AgentFigure.swift", subs: 2, stats: [3, 94, 6, 2], log: [["Edit", "AgentFigure.swift"], ["Bash", "swift build"], ["Edit", "AgentsPane.swift"], ["Bash", "swift test"], ["Read", "Theme.swift"], ["Grep", "openAnimation"]] },
-      { id: "skillforge", src: "claude", state: "thinking", start: T0, detail: "Add a status column to orders", stats: [1, 0, 0, 0], log: [] },
-      { id: "fitgym", src: "codex", state: "thinking", start: T0 - 48e3, detail: "Why does the timer drift?", stats: [2, 17, 1, 0], log: [["Read", "WorkoutTimer.kt"], ["Bash", "git log -5"], ["Read", "Clock.kt"]] },
-      { id: "BLEmap", src: "codex", state: "done", end: T0 - 125e3, detail: "Write the README", stats: [1, 31, 2, 0], log: [["Done", "Write the README"], ["Edit", "README.md"], ["Bash", "npm run lint"]] },
+      { id: "storefront", src: "claude", state: "thinking", start: T0, detail: "Add a status column to orders", stats: [1, 0, 0, 0], log: [] },
+      { id: "tempo", src: "codex", state: "thinking", start: T0 - 48e3, detail: "Why does the timer drift?", stats: [2, 17, 1, 0], log: [["Read", "WorkoutTimer.kt"], ["Bash", "git log -5"], ["Read", "Clock.kt"]] },
+      { id: "atlas", src: "codex", state: "done", end: T0 - 125e3, detail: "Write the README", stats: [1, 31, 2, 0], log: [["Done", "Write the README"], ["Edit", "README.md"], ["Bash", "npm run lint"]] },
     ],
   };
   const skill = S.agents[1];
@@ -236,9 +236,9 @@
       }
       pane.innerHTML = `<div class="vb-stage">${S.agents.map((a) => `<button type="button" class="vb-agent" data-agent="${a.id}"><span class="figs">${figure(a.src, a.state)}${a.subs ? figure(a.src, "working", 1).repeat(a.subs) : ""}</span><strong>${a.id}</strong><p><span class="st-${a.state}">${label[a.state]}</span><span class="vb-dimt" data-el="${a.id}">${elapsed(a)}</span></p><small class="${a.state === "waiting" ? "st-waiting" : ""}">${esc(a.detail)}</small></button>`).join("")}</div>`;
     },
+    // Batteries, as in the app: what is left, not what is spent.
     usage() {
-      pane.innerHTML = `<div class="vb-use">${LIMITS.map(([n, src, now5, week, left]) => `<div class="vb-card ${now5 >= 80 ? "hot" : ""}"><p><img src="${mark(src)}" alt=""><b>${n}</b></p><strong>${now5}%</strong><canvas data-lim="${now5}"></canvas><small>5 hours, resets in ${left}</small><small>Week <i>${week}%</i></small></div>`).join("")}</div>`;
-      pane.querySelectorAll("[data-lim]").forEach((c) => bar(c, c.dataset.lim / 100, 12, small() ? 6 : 13, c.dataset.lim >= 80 ? "red" : "graphite"));
+      pane.innerHTML = `<div class="vb-use">${LIMITS.map(([n, src, spent, week, reset]) => { const left = 100 - spent, tone = left < 20 ? "low" : left < 60 ? "mid" : "full"; return `<div class="${tone}"><p><img src="${mark(src)}" alt=""><b>${n}</b></p><section><i class="vb-bat" aria-hidden="true">${Array.from({ length: 8 }, (_, i) => `<u class="${8 - i <= Math.max(1, Math.round(left / 12.5)) ? "on" : ""}"></u>`).join("")}</i><span><small>5 hours</small><strong>${left}%</strong><small>Resets in ${reset}</small><small>Week <b>${100 - week}%</b></small></span></section></div>`; }).join("")}</div>`;
     },
     shelf() {
       pane.innerHTML = `<div class="vb-shelf${S.shelf.length ? "" : " empty"}">${S.shelf.length ? S.shelf.map((i) => `<div class="vb-card" data-card="${i}" title="Drag it out to the desktop">${fileIcon(FILES[i])}<span>${FILES[i][0]}</span></div>`).join("") : phone ? "Tap a file on the page to put it here" : "Drag a file from the page onto the notch"}</div>
@@ -310,7 +310,7 @@
   function select(tab) {
     S.tab = tab; S.journey = null; render();
     say({
-      home: "The clock shows your time and rebuilds itself every minute.", usage: "Work is at 91%, so it turned red.", agents: "Click an agent to see what it has done.", music: "Press play, then look at the Overview and at the closed notch. There is no sound.",
+      home: "The clock shows your time and rebuilds itself every minute.", usage: "Work has 9% left, so it turned red.", agents: "Click an agent to see what it has done.", music: "Press play, then look at the Overview and at the closed notch. There is no sound.",
       timer: phone ? "Start it and close the panel: the notch counts down." : "Start it and move away: the notch counts down.", shelf: S.shelf.length ? "Files stay here until you take them out." : "Nothing here yet. Files are further down this page.", clipboard: "Copy a line anywhere on this page with a Copy button and it lands here.", notes: "Type here. Nothing leaves this page.",
     }[tab] || `${titles[tab]} is a picture here. In the app it works like the rest.`);
   }
@@ -320,7 +320,7 @@
   each("[data-tab]", (el) => seen.observe(el));
   notch.addEventListener("click", () => {
     S.touched = true; screen.classList.remove("vb-nudge");
-    if (!S.open) { S.tab = skill.state === "waiting" ? "agents" : here || S.tab; setOpen(true); select(S.tab); if (skill.state === "waiting") say("skillforge is waiting for a permission. Answer it on the page."); }
+    if (!S.open) { S.tab = skill.state === "waiting" ? "agents" : here || S.tab; setOpen(true); select(S.tab); if (skill.state === "waiting") say("storefront is waiting for a permission. Answer it on the page."); }
     else setOpen(false);
   });
   const later = () => { clearTimeout(leave); if (!S.dragging) leave = setTimeout(() => { if (!S.inside && !panel.contains(document.activeElement?.closest?.("textarea"))) setOpen(false); }, 650); };
@@ -414,8 +414,8 @@
     const w = skill.state === "waiting", d = skill.state === "done", key = w ? "w" : d ? "d" : "r";
     each("[data-asks]", (el) => {
       if (el.dataset.key === key) return; el.dataset.key = key;
-      el.innerHTML = w ? `<p><b>skillforge</b> May I run <code>prisma migrate deploy</b></code>?</p><div><button type="button" class="go" data-answer="yes">Allow</button><button type="button" data-answer="no">Deny</button></div>`.replace("</b></code>", "</code>")
-        : d ? '<p><b>skillforge</b> is done.</p><div><button type="button" data-again>Give it a new task</button></div>' : "<p><b>skillforge</b> is working. It will ask in a moment.</p>";
+      el.innerHTML = w ? `<p><b>storefront</b> May I run <code>prisma migrate deploy</b></code>?</p><div><button type="button" class="go" data-answer="yes">Allow</button><button type="button" data-answer="no">Deny</button></div>`.replace("</b></code>", "</code>")
+        : d ? '<p><b>storefront</b> is done.</p><div><button type="button" data-again>Give it a new task</button></div>' : "<p><b>storefront</b> is working. It will ask in a moment.</p>";
     });
   }
   let turn = 0;
@@ -437,13 +437,13 @@
     line("<b>Edit</b> prisma/schema.prisma"); agent("working", "Edit · schema.prisma", ["Edit", "schema.prisma"]); await wait(1200); if (!on()) return;
     const ask = line("", ""); ask.outerHTML = '<div class="vb-ask" data-ask>May I run <b>prisma migrate deploy</b>?<div><button type="button" class="go" data-answer="yes">Allow</button><button type="button" data-answer="no">Deny</button></div></div>'; log.scrollTop = log.scrollHeight;
     agent("waiting", "Bash · prisma migrate deploy", ["Asks", "prisma migrate deploy"]);
-    if (S.open) say("skillforge needs a permission. Answer it on the page.");
-    else { say("skillforge needs you"); screen.classList.add("vb-nudge"); setTimeout(() => screen.classList.remove("vb-nudge"), 7000); }
+    if (S.open) say("storefront needs a permission. Answer it on the page.");
+    else { say("storefront needs you"); screen.classList.add("vb-nudge"); setTimeout(() => screen.classList.remove("vb-nudge"), 7000); }
   }
   async function answer(yes) {
     const me = ++turn, on = () => me === turn; each("[data-ask]", (el) => el.remove()); const kept = document.activeElement === document.body; screen.classList.remove("vb-nudge"); S.touched = true; if (kept && log.getBoundingClientRect().top < innerHeight) log.focus({ preventScroll: true });
     if (yes) {
-      line("<b>Bash</b> prisma migrate deploy"); agent("working", "Bash · prisma migrate deploy", ["Bash", "prisma migrate deploy"]); say("The hand is gone: skillforge is back at work."); await wait(1500); if (!on()) return;
+      line("<b>Bash</b> prisma migrate deploy"); agent("working", "Bash · prisma migrate deploy", ["Bash", "prisma migrate deploy"]); say("The hand is gone: storefront is back at work."); await wait(1500); if (!on()) return;
       line("Migration applied", "ok"); line("<b>Edit</b> src/orders.ts"); agent("working", "Edit · orders.ts", ["Edit", "orders.ts"]); await wait(1600); if (!on()) return;
       line("<b>Bash</b> npm test"); agent("working", "Bash · npm test", ["Bash", "npm test"]); await wait(1800); if (!on()) return;
       line("Tests pass", "ok"); line("Done. Orders have a status column now.", "me");

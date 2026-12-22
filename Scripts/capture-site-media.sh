@@ -20,3 +20,6 @@ sips -s format png -z 256 256 "$ROOT/Resources/AppIcon.icns" --out "$OUT/icon.pn
 for file in "$OUT"/*.png "$OUT"/panel/*.jpg; do
     echo "    $(basename "$file") $(( $(stat -f %z "$file") / 1024 )) KB"
 done
+
+# The link previews show the still that was just replaced.
+"$ROOT/Scripts/render-social-card.sh"

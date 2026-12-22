@@ -10,4 +10,9 @@
     <image:image><image:loc>https://xand0dev.github.io/VoidBar/media/panel/agents.jpg</image:loc></image:image>
     <image:image><image:loc>https://xand0dev.github.io/VoidBar/media/panel/usage.jpg</image:loc></image:image>
   </url>
+  <url>
+    <loc>https://xand0dev.github.io/VoidBar/claude-code-notch/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <image:image><image:loc>https://xand0dev.github.io/VoidBar/media/panel/journey.jpg</image:loc></image:image>
+  </url>
 </urlset>

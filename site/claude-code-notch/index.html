@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code in the MacBook notch: setup guide | VoidBar</title>
+<meta name="description" content="Show every Claude Code and Codex session in the MacBook notch and see which one waits for a permission. Free Mac app, one hook script, four steps.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://xand0dev.github.io/VoidBar/claude-code-notch/">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="VoidBar">
+<meta property="og:title" content="Claude Code in the MacBook notch: setup guide | VoidBar">
+<meta property="og:description" content="Show every Claude Code and Codex session in the MacBook notch and see which one waits for a permission. Free Mac app, one hook script, four steps.">
+<meta property="og:url" content="https://xand0dev.github.io/VoidBar/claude-code-notch/">
+<meta property="og:image" content="https://xand0dev.github.io/VoidBar/media/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../media/icon.png">
+<link rel="preload" as="font" type="font/woff2" href="../fonts/martian-mono-latin-wght-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../fonts/geologica-latin-wght-normal.woff2" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Claude Code in the MacBook notch",
+   "description": "Show every Claude Code and Codex session in the MacBook notch and see which one waits for a permission. Free Mac app, one hook script, four steps.",
+   "url": "https://xand0dev.github.io/VoidBar/claude-code-notch/",
+   "image": "https://xand0dev.github.io/VoidBar/media/panel/agents.jpg",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "author": {
+    "@type": "Person",
+    "name": "xand0dev",
+    "url": "https://github.com/xand0dev"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "VoidBar",
+    "operatingSystem": "macOS 15 or later",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://xand0dev.github.io/VoidBar/",
+    "offers": {
+     "@type": "Offer",
+     "price": "0",
+     "priceCurrency": "USD"
+    }
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "VoidBar",
+     "item": "https://xand0dev.github.io/VoidBar/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Claude Code setup",
+     "item": "https://xand0dev.github.io/VoidBar/claude-code-notch/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body class="doc past">
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <nav aria-label="Main"><a class="brand" href="../"><img src="../media/icon.png" alt="" width="20" height="20">VoidBar</a></nav>
+  <div><a class="hide" href="https://github.com/xand0dev/VoidBar">GitHub</a><a class="get" href="../#install" aria-label="Download">Download</a></div>
+</header>
+<main id="main" tabindex="-1" class="wrap">
+  <h1>Claude Code in the MacBook notch</h1>
+  <p class="lede">Claude Code stops and waits when it needs a permission. If its terminal is behind other windows, you find out late. VoidBar shows every Claude Code and Codex session in the notch and raises a hand when one needs you. It is free and open source.</p>
+  <img class="shot" src="../media/panel/agents.jpg" width="1396" height="520" alt="VoidBar's Agents tab in the MacBook notch: four Claude Code and Codex sessions, one of them waiting for a permission">
+
+  <h2>What you see</h2>
+  <dl class="states">
+    <div><dt>Working</dt><dd>The tool it is running, such as an edit or a command, and how long the turn has taken.</dd></div>
+    <div><dt>Needs you</dt><dd>It waits for a permission or an answer. The closed notch shows a hand and the number of sessions that wait.</dd></div>
+    <div><dt>Thinking</dt><dd>It is working on your prompt and has not started a tool yet.</dd></div>
+    <div><dt>Done</dt><dd>The turn has ended, with how long ago.</dd></div>
+  </dl>
+  <p>Click a session to see its prompts, tool calls, edited files, subagents and latest steps. You answer the permission itself in Claude Code; VoidBar only tells you that it waits.</p>
+  <img class="shot" src="../media/panel/journey.jpg" width="1396" height="520" loading="lazy" alt="One Claude Code session in VoidBar: prompts, tool calls, edited files, subagents and the latest steps">
+
+  <h2>Set it up</h2>
+  <ol class="guide">
+    <li><h3>Install VoidBar</h3><p>Take the DMG from <a href="https://github.com/xand0dev/VoidBar/releases/latest">the latest release</a>. You need macOS 15 or later on Apple Silicon. The build is not notarized yet, so the first launch needs <b>Open Anyway</b> in System Settings, Privacy &amp; Security.</p></li>
+    <li><h3>Copy the hook script</h3><p>It is <a href="https://github.com/xand0dev/VoidBar/blob/main/Scripts/hooks/agent-events.py">one Python file you can read first</a>.</p>
+<pre tabindex="0"><code>mkdir -p ~/.claude/hooks
+curl -fsSL https://raw.githubusercontent.com/xand0dev/VoidBar/main/Scripts/hooks/agent-events.py -o ~/.claude/hooks/agent-events.py</code></pre></li>
+    <li><h3>Register it in Claude Code</h3><p>Add this to <code>~/.claude/settings.json</code>. If the file already has a <code>hooks</code> section, add these events to it. For the Claude desktop app, use <code>claude-app</code> in place of <code>claude-cli</code>.</p>
+<pre tabindex="0"><code>{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }],
+    "PreToolUse": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }],
+    "PostToolUse": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }],
+    "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }],
+    "Notification": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }],
+    "SubagentStart": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }],
+    "SubagentStop": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }],
+    "StopFailure": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" }] }]
+  }
+}</code></pre></li>
+    <li><h3>Turn on the Agents tab</h3><p>Open Preferences, Tabs in VoidBar and switch on Agents. Start a new Claude Code session and it appears in the notch.</p></li>
+  </ol>
+
+  <h2>Codex sessions</h2>
+  <p>VoidBar already shows Codex sessions from the logs Codex writes. To see when one waits for you, add the same events to <code>~/.codex/hooks.json</code> with the argument <code>codex</code>, then run <code>/hooks</code> in Codex and trust the script once.</p>
+
+  <h2>What the hook records</h2>
+  <p>Short summaries of events, in a file on your Mac: <code>~/Library/Application Support/VoidBar/agents/events.jsonl</code>. It leaves out file contents and tool output, masks secrets, and trims itself past 2 MB. It sends nothing over the network. <a href="https://github.com/xand0dev/VoidBar/blob/main/PRIVACY.md">The privacy page lists every request VoidBar makes</a>.</p>
+
+  <h2>Claude Code limits in the same place</h2>
+  <p>The Usage tab shows the five-hour and weekly windows of each Claude account and of Codex, with their reset times.</p>
+  <img class="shot" src="../media/panel/usage.jpg" width="1396" height="520" loading="lazy" alt="VoidBar's Usage tab with Claude and Codex five-hour and weekly limits">
+
+  <div class="ctas"><a class="btn solid" href="https://github.com/xand0dev/VoidBar/releases/latest">Download for Mac</a><a class="btn" href="../">Try the notch in your browser</a></div>
+  <footer>
+    <p>VoidBar is MIT licensed. Made by <a href="https://xand0dev.github.io/">xand0dev</a>. Sessions in the pictures are invented.</p>
+    <nav aria-label="Footer"><a href="https://github.com/xand0dev/VoidBar">GitHub</a><a href="https://github.com/xand0dev/VoidBar/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/xand0dev/VoidBar/issues">Report a problem</a></nav>
+  </footer>
+</main>
+</body>
+</html>

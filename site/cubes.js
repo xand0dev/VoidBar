@@ -72,13 +72,13 @@
       block(c, -4, 0, 5, 3, 3, 3); block(c, -4, 3, 5, 1, 1, 1, { l: 1.7, tag: 5 });
       block(c, 5, 0, 5, 3, 2, 3, { l: 0.42 });
       return { c, yaw: 45, pitch: 31, at: [0, 1.4, 0], R: 11.5, H: 9, fw: 0.45, fh: 0.8, off: [0.46, -0.03], mob: { fw: 0.95, fh: 0.42, off: [0, 0.4] }, fog: [13, 13, 0.55], fogC: [0, 0, 0], L: S.wait ? [[5, 6.6, -3.5, 3.4], [7.4, 2.5, -0.5, 1]] : [],
-        labels: [[-4.5, 8, -4.5, "VoidBar", "Working"], [5, S.wait ? 7 : 6.3, -3.5, "skillforge", S.wait ? "Needs you" : S.done ? "Done" : "Working", S.wait ? "hot" : S.done ? "off" : ""], [-4, 5.7, 5, "fitgym", "Thinking"], [5, 3.1, 5, "BLEmap", "Done", "off"]] };
+        labels: [[-4.5, 8, -4.5, "VoidBar", "Working"], [5, S.wait ? 7 : 6.3, -3.5, "storefront", S.wait ? "Needs you" : S.done ? "Done" : "Working", S.wait ? "hot" : S.done ? "off" : ""], [-4, 5.7, 5, "tempo", "Thinking"], [5, 3.1, 5, "atlas", "Done", "off"]] };
     },
     bars() {
       const c = []; floor(c, 21, 11);
       [[-6, 38], [0, 91], [6, 47]].forEach(([x, v]) => { const lit = Math.ceil(v / 100 * 12), hot = v >= 80; for (let j = 0; j < 12; j++) block(c, x, j, 0, 2, 1, 2, j < lit ? { red: hot ? 1 : 0, l: hot ? 1 : 1.15, tag: hot ? 7 : 0 } : { l: 0.3 }); });
       return { c, yaw: 28, pitch: 17, at: [0, 5.6, 0], R: 10.5, H: 9, fw: 0.42, fh: 0.8, off: [0.48, -0.06], mob: { fw: 0.84, fh: 0.38, off: [0, 0.36] }, fog: [14, 9, 0.5], fogC: [0, 0, 0], L: [[0, 11.8, 2, 2.2], [0, 6, 3, 2], [-2.5, 3, 2, 1.2], [2.5, 3, 2, 1.2]],
-        labels: [[-6, 13, 0, "Personal", "38%"], [0, 13, 0, "Work", "91%", "hot"], [6, 13, 0, "Codex", "47%"]] };
+        labels: [[-6, 13, 0, "Home", "38%"], [0, 13, 0, "Work", "91%", "hot"], [6, 13, 0, "Codex", "47%"]] };
     },
     tray() {
       const c = []; floor(c, 23, 17, 0.5);

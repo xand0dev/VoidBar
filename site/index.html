@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VoidBar: Dynamic Island notch app for Mac, free and open source</title>
-<meta name="description" content="VoidBar turns the MacBook notch into a Dynamic Island for work: music, shelf, clipboard, focus timer, and a live monitor for Claude Code and Codex agents. Native, free, open source, macOS 15+.">
-<meta name="keywords" content="notch app for macOS, Dynamic Island for Mac, MacBook notch, Claude Code monitor, Codex agent monitor, AI agent status, menu bar app, open source macOS app">
+<title>VoidBar: notch app for Mac with a Claude Code monitor</title>
+<meta name="description" content="Free, open source notch app for Mac. See every Claude Code and Codex session, their limits, music, files, clipboard and a timer in the MacBook notch.">
 <meta name="author" content="xand0dev">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://xand0dev.github.io/VoidBar/">
@@ -14,8 +13,8 @@
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VoidBar">
-<meta property="og:title" content="VoidBar — a Dynamic Island for your Mac's notch">
-<meta property="og:description" content="Free, open-source notch app for macOS: music, shelf, clipboard, focus timer, and a live monitor for your Claude Code and Codex agents.">
+<meta property="og:title" content="VoidBar: notch app for Mac with a Claude Code monitor">
+<meta property="og:description" content="Free, open source notch app for Mac. See every Claude Code and Codex session, their limits, music, files, clipboard and a timer in the MacBook notch.">
 <meta property="og:url" content="https://xand0dev.github.io/VoidBar/">
 <meta property="og:image" content="https://xand0dev.github.io/VoidBar/media/og.png">
 <meta property="og:image:width" content="1200">
@@ -23,8 +22,8 @@
 <meta property="og:image:alt" content="The VoidBar panel open under the notch, with a clock made of red cubes and Claude and Codex limits">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="VoidBar — a Dynamic Island for your Mac's notch">
-<meta name="twitter:description" content="Free, open-source notch app for macOS with a live Claude Code and Codex agent monitor.">
+<meta name="twitter:title" content="VoidBar: notch app for Mac with a Claude Code monitor">
+<meta name="twitter:description" content="Free, open source notch app for Mac. See every Claude Code and Codex session, their limits, music, files, clipboard and a timer in the MacBook notch.">
 <meta name="twitter:image" content="https://xand0dev.github.io/VoidBar/media/og.png">
 <meta name="twitter:image:alt" content="The VoidBar panel open under the notch, with a clock made of red cubes and Claude and Codex limits">
 
@@ -111,7 +110,7 @@
           "name": "How do my agents get into the notch?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Copy one script and register it in Claude Code or Codex. The steps are in the README."
+            "text": "Copy one script and register it in Claude Code or Codex. The setup guide has every step."
           }
         },
         {
@@ -171,7 +170,7 @@
   <div class="wrap">
     <div class="copy">
       <h1>Your agents raise a hand in the notch</h1>
-      <p class="lede">VoidBar puts every Claude Code and Codex session into the MacBook notch, next to your music, files, clipboard and timer. Click it and the panel opens.</p>
+      <p class="lede">VoidBar is a free notch app for Mac. It shows every Claude Code and Codex session, next to your music, files, clipboard and timer. Click the notch and the panel opens.</p>
       <div class="ctas">
         <a class="btn solid" data-cta href="https://github.com/xand0dev/VoidBar/releases/latest">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
@@ -182,7 +181,7 @@
       <p class="small">Free and open source. macOS 15 or later, Apple Silicon.</p>
     </div>
     <div class="vb-win vb-desk term">
-      <header><i></i><i></i><i></i><span>skillforge</span></header>
+      <header><i></i><i></i><i></i><span>storefront</span></header>
       <div class="vb-log" data-log role="log" tabindex="0" aria-label="Terminal with an invented agent session"><p class="q">$ claude</p><p class="me">&gt; Add a status column to orders</p><p><b>Edit</b> prisma/schema.prisma</p><p class="no">May I run prisma migrate deploy?</p></div>
     </div>
   </div>
@@ -199,14 +198,14 @@
     </ul>
     <div class="asks vb-desk" data-asks></div>
     <button class="btn" type="button" data-open="agents">Open Agents in the notch</button>
-    <p class="small">A small hook writes short summaries to a file on your Mac. It leaves out file contents and tool output, masks secrets and sends nothing.</p>
+    <p class="small">A small hook writes short summaries to a file on your Mac. It leaves out file contents and tool output, masks secrets and sends nothing. <a href="claude-code-notch/">Set it up in four steps</a>.</p>
   </div></div>
 </section>
 
 <section class="scene" id="limits" data-form="bars" data-tab="usage">
   <div class="wrap"><div class="copy">
     <h2>Know your limits before you hit them</h2>
-    <p>The five-hour and weekly windows of every Claude account on this Mac, and of Codex, with the time each one resets. A bar turns red once it is 80% spent.</p>
+    <p>The five-hour and weekly windows of every Claude account on this Mac, and of Codex, with the time each one resets. On the Overview an account turns red when 20% or less is left.</p>
     <button class="btn" type="button" data-open="usage">Open Usage in the notch</button>
     <p class="small">The numbers come from files Claude Code and Codex already write. VoidBar goes online for them only when you press refresh on a Claude card.</p>
   </div></div>
@@ -252,7 +251,7 @@
     <dl class="qa">
       <div><dt>How do I know the download is safe?</dt><dd>GitHub Actions builds every release from the public code. Each one has a SHA-256 checksum and a build attestation you can verify.</dd></div>
       <div><dt>What leaves my Mac?</dt><dd>No account, no analytics. Weather, TickTick, Spotify covers and the Claude refresh go online, and <a href="https://github.com/xand0dev/VoidBar/blob/main/PRIVACY.md">every request is listed</a>.</dd></div>
-      <div><dt>How do my agents get into the notch?</dt><dd>Copy one script and register it in Claude Code or Codex. <a href="https://github.com/xand0dev/VoidBar#agent-monitor">The steps are in the README</a>.</dd></div>
+      <div><dt>How do my agents get into the notch?</dt><dd>Copy one script and register it in Claude Code or Codex. <a href="claude-code-notch/">The setup guide has every step</a>.</dd></div>
       <div><dt>My Mac has no notch.</dt><dd>The panel opens from the top center of the screen or from the menu bar icon.</dd></div>
       <div><dt>Does it run on Intel?</dt><dd>Releases are for Apple Silicon. Building from source on Intel should work but is untested.</dd></div>
       <div><dt>Which languages?</dt><dd>English and Ukrainian. Translations are welcome.</dd></div>
@@ -267,6 +266,7 @@ cd VoidBar &amp;&amp; ./Scripts/bundle.sh &amp;&amp; open build/VoidBar.app</cod
   <footer class="wrap">
     <p>VoidBar is MIT licensed. Made by <a href="https://xand0dev.github.io/">xand0dev</a>. Sessions, files and numbers on this page are invented.</p>
     <nav aria-label="Footer">
+      <a href="claude-code-notch/">Claude Code setup</a>
       <a href="https://github.com/xand0dev/VoidBar/releases">Releases</a>
       <a href="https://github.com/xand0dev/VoidBar/blob/main/CHANGELOG.md">Changelog</a>
       <a href="https://github.com/xand0dev/VoidBar/blob/main/PRIVACY.md">Privacy</a>
