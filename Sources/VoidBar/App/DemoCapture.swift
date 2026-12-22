@@ -478,6 +478,7 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
         if DemoScript.promoOnly {
             stage?.showsCaption = false
             vm?.tab = .agents
+            if let vm { DemoGallery.fill(vm) }
             vm?.agents.showDemo(DemoGallery.agentSessions(), asks: [DemoGallery.ask()])
         }
         pending = scene.steps
@@ -542,6 +543,7 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
             stage.chapter = nil
         case .select(let tab):
             vm.tab = tab
+            if DemoScript.promoOnly, tab == .timer { vm.timer.state = .running }
             stage.chapter = scene.chapters.firstIndex(of: tab)
         case .openAgent:
             withAnimation(.snappy) { vm.agents.focusedID = DemoGallery.leadAgentID }
@@ -849,7 +851,7 @@ enum DemoGallery {
             ("Launch checklist.pdf", NSWorkspace.shared.icon(for: .pdf)),
             ("Hero shot.png", DemoArtwork.make(side: 256)),
             ("Release notes.md", NSWorkspace.shared.icon(for: .plainText)),
-            ("VoidBar-0.7.0-arm64.dmg", NSWorkspace.shared.icon(for: .diskImage)),
+            ("VoidBar-0.8.0-arm64.dmg", NSWorkspace.shared.icon(for: .diskImage)),
             ("Roadmap.key", NSWorkspace.shared.icon(for: .presentation)),
         ])
         vm.snippets.showDemo([
@@ -859,7 +861,7 @@ enum DemoGallery {
             Snippet(label: "Sign-off", text: "Thanks — talk soon."),
         ])
         vm.notes.showDemo([
-            "Release checklist\n– Tag v0.7.0\n– Update the changelog\n– Check the disk image",
+            "Release checklist\n– Tag v0.8.0\n– Update the changelog\n– Check the disk image",
             "Menu bar quick toggles?",
             "Call the design team at 16:00",
         ])
@@ -901,7 +903,7 @@ enum DemoGallery {
                          dueDate: now.addingTimeInterval(86400), priority: 3),
             TickTickTask(id: "c", title: "Review the translation strings", isCompleted: false,
                          dueDate: nil, priority: 1),
-            TickTickTask(id: "d", title: "Tag v0.7.0", isCompleted: true, dueDate: now, priority: 0),
+            TickTickTask(id: "d", title: "Tag v0.8.0", isCompleted: true, dueDate: now, priority: 0),
         ])
         vm.monitor.cpuUsage = 23.4
         vm.monitor.memoryUsage = 61.2
