@@ -6,6 +6,7 @@ import SwiftUI
 /// each figure; clicking one opens its journey.
 struct AgentsPane: View {
     @ObservedObject var agents: AgentActivityStore
+    @ObservedObject private var setup = AgentHookSetup.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pointer: CGPoint?
 
@@ -20,6 +21,9 @@ struct AgentsPane: View {
                         withAnimation(.snappy) { agents.focusedID = nil }
                     }
                     .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                } else if let ask = agents.asks.first {
+                    request(ask, now: now, t: t)
+                        .transition(.opacity)
                 } else if agents.sessions.isEmpty {
                     empty(t: t)
                 } else {
@@ -29,6 +33,7 @@ struct AgentsPane: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { setup.run(.status) }
     }
 
     private var animates: Bool { Theme.palette.animations && !reduceMotion }
@@ -37,6 +42,22 @@ struct AgentsPane: View {
     /// app, Codex — and by urgency inside each.
     private var ordered: [AgentSession] {
         AgentSource.allCases.flatMap { source in agents.sessions.filter { $0.source == source } }
+    }
+
+    /// One agent and what it asks for; the others wait until it is settled.
+    private func request(_ ask: AgentAsk, now: Date, t: Double) -> some View {
+        let session = agents.sessions.first { $0.id == ask.agentID }
+        return HStack(spacing: 16) {
+            if let session {
+                AgentStation(session: session, now: now, t: t, seed: 0, pointer: nil) {
+                    withAnimation(.snappy) { agents.focusedID = session.id }
+                }
+            }
+            AgentAskCard(ask: ask, project: session?.project ?? ask.source.title, others: agents.asks.count - 1) { answer in
+                withAnimation(.snappy) { agents.answer(ask, answer) }
+            }
+            .frame(maxWidth: 430)
+        }
     }
 
     private func stage(now: Date, t: Double) -> some View {
@@ -73,21 +94,68 @@ struct AgentsPane: View {
     private func empty(t: Double) -> some View {
         HStack(spacing: 18) {
             AgentFigure(source: .claudeCLI, state: .idle, t: t)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(agents.hooksInstalled
-                     ? localized("No agents running")
-                     : localized("Agent hooks are not set up"))
-                    .font(Theme.display(13))
-                    .foregroundStyle(Theme.primary)
-                Text(agents.hooksInstalled
-                     ? localized("Claude Code and Codex sessions show up here as soon as they start working.")
-                     : localized("Register ~/.claude/hooks/agent-events.py in Claude Code and Codex to see their sessions live."))
-                    .font(Theme.caption)
-                    .foregroundStyle(Theme.tertiary)
-                    .frame(maxWidth: 300, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+            AgentSetupPrompt(setup: setup, feedExists: agents.hooksInstalled)
+        }
+    }
+}
+
+/// What the tab says with no sessions on stage: that none are running, or a
+/// button that sets the hooks up.
+private struct AgentSetupPrompt: View {
+    @ObservedObject var setup: AgentHookSetup
+    let feedExists: Bool
+
+    /// Before the first check, the feed is the best evidence there is.
+    private var ready: Bool { setup.targets.isEmpty ? feedExists : setup.registered }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(ready ? localized("No agents running") : localized("See your agents here"))
+                .font(Theme.display(13))
+                .foregroundStyle(Theme.primary)
+            Text(message)
+                .font(Theme.caption)
+                .foregroundStyle(setup.failed ? Theme.warning : Theme.tertiary)
+                .frame(maxWidth: 320, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if !ready, let button {
+                Button(action: button.action) {
+                    Text(button.title)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.black)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Color.white.opacity(0.92)))
+                }
+                .buttonStyle(.plain)
+                .disabled(setup.busy)
+                .opacity(setup.busy ? 0.5 : 1)
+                .padding(.top, 5)
             }
         }
+    }
+
+    private var message: String {
+        if ready {
+            return setup.hasCodexHook
+                ? localized("Start a new session and it shows up here.\nIn Codex, type /hooks once and trust VoidBar's hook.")
+                : localized("Claude Code and Codex sessions show up here as soon as they start working.")
+        }
+        if setup.needsTools { return AgentHookSetup.toolsMessage }
+        if setup.failed { return AgentHookSetup.failedMessage }
+        if setup.targets.contains(where: \.isBroken) {
+            return localized("A settings file could not be changed. Preferences shows which one.")
+        }
+        if !AgentHookSetup.toolsFound() {
+            return localized("Install Claude Code or Codex first, then come back to this tab.")
+        }
+        return localized("VoidBar adds a small hook to the settings of Claude Code and Codex. Your other hooks stay, and a backup is kept.")
+    }
+
+    private var button: (title: String, action: () -> Void)? {
+        if setup.needsTools { return (localized("Install Apple's tools"), { setup.installTools() }) }
+        guard AgentHookSetup.toolsFound() else { return nil }
+        return (localized("Set up"), { setup.run(.install) })
     }
 }
 

@@ -45,6 +45,8 @@ jobs:
 
           test -x "$APP/Contents/MacOS/VoidBar"
           test -f "$APP/Contents/Resources/AppIcon.icns"
+          test -f "$APP/Contents/Resources/hooks/setup-hooks.py"
+          test -f "$APP/Contents/Resources/hooks/agent-events.py"
           test -f "$APP/Contents/Resources/en.lproj/Localizable.strings"
           test -f "$APP/Contents/Resources/uk.lproj/Localizable.strings"
 

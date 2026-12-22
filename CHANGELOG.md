@@ -4,6 +4,20 @@ All notable changes to VoidBar are documented in this file. Versions before 0.6.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
+Answer Claude Code from the notch, and set the agents up with one button.
+
+### Added
+
+- Agents set themselves up: a button in the Agents tab and in Preferences registers the hook in Claude Code and Codex, and another removes it. Your other hooks and the order of the file stay as they were, a backup is kept next to each file, and a file that is not valid JSON is left alone.
+- Allow or deny a Claude Code permission from the notch. The panel opens on the request and shows the whole command before you decide. The prompt in Claude Code stays usable, and the first answer counts. Codex requests are still shown but answered in Codex.
+
+### Changed
+
+- The Agents tab is on from the start on a new install when Claude Code or Codex is on the Mac.
+- New app icon and menu bar icon: an eye built from cubes under the notch, black on red. The website and the README follow it.
+
 ## [0.7.0] - 2026-12-22
 
 A redesign built around an Overview with a clock made of cubes, a live monitor for Claude Code and Codex agents, their plan limits, and a sound mixer.
@@ -90,6 +104,7 @@ The first public release: a downloadable, checksummed disk image built from sour
 - Copied-image handoff to the shelf through the macOS pasteboard.
 - English and Russian localization (Ukrainian replaced Russian in a later development version).
 
-[Unreleased]: https://github.com/xand0dev/VoidBar/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/xand0dev/VoidBar/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/xand0dev/VoidBar/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/xand0dev/VoidBar/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/xand0dev/VoidBar/releases/tag/v0.6.0

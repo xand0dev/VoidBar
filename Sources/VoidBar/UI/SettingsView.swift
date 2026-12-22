@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var tabManager: TabManager
     @ObservedObject private var appearance = Appearance.shared
+    @ObservedObject private var hooks = AgentHookSetup.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,6 +25,8 @@ struct SettingsView: View {
             .padding(.bottom, 12)
 
             Form {
+                agentsSection
+
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(localized("Accent colour"))
@@ -160,6 +163,77 @@ struct SettingsView: View {
         }
         .frame(width: 440, height: 680)
         .background(Color(nsColor: .windowBackgroundColor))
+        .onAppear { hooks.run(.status) }
+    }
+
+    /// The hook that feeds the Agents tab: where it is registered, and one
+    /// button to add or remove it everywhere.
+    private var agentsSection: some View {
+        Section {
+            ForEach(hooks.targets) { target in
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(target.source.title)
+                        Text(verbatim: (target.path as NSString).abbreviatingWithTildeInPath)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(target.path)
+                    }
+                    Spacer()
+                    Text(status(target.state))
+                        .font(.system(size: 11))
+                        .foregroundStyle(target.isBroken ? Color.orange : Color.secondary)
+                }
+            }
+            HStack {
+                Text(hooksMessage)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                if hooks.needsTools {
+                    Button(localized("Install Apple's tools")) { hooks.installTools() }
+                } else {
+                    if hooks.registered {
+                        Button(localized("Remove")) { hooks.run(.remove) }
+                    }
+                    if !hooks.complete, AgentHookSetup.toolsFound() {
+                        Button(hooks.registered ? localized("Update") : localized("Set up")) {
+                            hooks.run(.install)
+                            if let index = tabManager.configs.firstIndex(where: { $0.id == .agents }) {
+                                tabManager.configs[index].isEnabled = true
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+            }
+            .disabled(hooks.busy)
+        } header: {
+            Text(localized("Agents"))
+        }
+    }
+
+    private var hooksMessage: String {
+        if hooks.needsTools { return AgentHookSetup.toolsMessage }
+        if hooks.failed { return AgentHookSetup.failedMessage }
+        if !AgentHookSetup.toolsFound() { return localized("Neither Claude Code nor Codex was found on this Mac.") }
+        if hooks.hasCodexHook { return localized("In Codex, type /hooks once and trust VoidBar's hook.") }
+        if hooks.complete { return localized("New sessions show up in the Agents tab.") }
+        return localized("Adds a small hook next to your own. A backup of each file is kept.")
+    }
+
+    private func status(_ state: AgentHookTarget.State) -> String {
+        switch state {
+        case .installed: return localized("On")
+        case .partial: return localized("Needs an update")
+        case .missing: return localized("Not set up")
+        case .invalid: return localized("Not valid JSON, left as is")
+        case .unreadable: return localized("Can't be read")
+        case .unwritable: return localized("Can't be changed")
+        }
     }
 
     private func swatch(_ preset: Appearance.AccentPreset) -> some View {

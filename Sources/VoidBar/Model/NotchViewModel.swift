@@ -53,10 +53,10 @@ final class NotchViewModel: ObservableObject {
         /// who want it, and the usage tab only means something to people who
         /// run Claude Code or Codex.
         ///
-        /// The agents tab turns itself on once the hook feed exists — that is,
-        /// for whoever registered `agent-events.py`.
+        /// The agents tab is on for whoever has Claude Code or Codex: it sets
+        /// its own hook up from there.
         var enabledByDefault: Bool {
-            if self == .agents { return AgentActivityFiles.feedExists }
+            if self == .agents { return AgentActivityFiles.feedExists || AgentHookSetup.toolsFound() }
             return self != .monitor && self != .usage
         }
 

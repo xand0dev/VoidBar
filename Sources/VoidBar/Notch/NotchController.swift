@@ -246,6 +246,12 @@ final class NotchController {
             // Grow the interactive area first so the pointer never falls
             // through a region the animation has not covered yet.
             applyActiveRect(open: true)
+            // An agent holding for permission is what the hand on the folded
+            // notch is about, so that is what opens.
+            if !vm.agents.asks.isEmpty, !vm.isDropTargeted, vm.tabManager.activeTabs.contains(.agents) {
+                vm.agents.focusedID = nil
+                vm.tab = .agents
+            }
             withAnimation(Theme.openAnimation) { vm.isOpen = true }
             vm.media.setActive(true)
             vm.calendar.setActive(true)

@@ -8,18 +8,23 @@ hook JSON on stdin and appends one compact line to
 
 Usage: agent-events.py <source>   (claude-cli | claude-app | codex)
 
-Never blocks the agent: prints nothing, swallows every error, always exits 0.
+Swallows every error and always exits 0. It prints nothing, with one exception:
+when Claude Code asks for a permission while VoidBar is running, it passes the
+request to VoidBar over a local socket and prints the button pressed there. The
+prompt in Claude Code stays usable meanwhile; the first answer counts.
 Only short, redacted summaries are kept: no file contents, no tool output,
 no assistant messages.
 """
 import json
 import os
 import re
+import socket
 import sys
 import time
 
 FEED_DIR = os.path.expanduser("~/Library/Application Support/VoidBar/agents")
 FEED = os.path.join(FEED_DIR, "events.jsonl")
+MAX_ASK = 20000               # characters of a request shown in the notch
 MAX_BYTES = 2 * 1024 * 1024   # trim once the feed passes 2 MB ...
 KEEP_BYTES = 512 * 1024       # ... down to the newest 512 KB
 VERSION = 1
@@ -223,6 +228,57 @@ def trim():
         os.close(lock)
 
 
+# Prompts that need more than yes or no: a choice, or a plan to read.
+OPEN_QUESTIONS = ("AskUserQuestion", "ExitPlanMode")
+
+
+def details(tool_input):
+    """The whole request, as the person deciding has to see it."""
+    if not isinstance(tool_input, dict):
+        return ""
+    path = tool_input.get("file_path")
+    if isinstance(path, str) and isinstance(tool_input.get("content"), str) and len(tool_input) == 2:
+        return path + "\n\n" + tool_input["content"]
+    old, new = tool_input.get("old_string"), tool_input.get("new_string")
+    if isinstance(path, str) and isinstance(old, str) and isinstance(new, str) \
+            and set(tool_input) <= {"file_path", "old_string", "new_string", "replace_all"}:
+        every = " (every match)" if tool_input.get("replace_all") else ""
+        return "\n".join([path + every, ""] + ["- " + line for line in old.split("\n")]
+                         + ["+ " + line for line in new.split("\n")])
+    for key in ("command", "file_path", "notebook_path", "url"):
+        if isinstance(tool_input.get(key), str) and len(tool_input) <= 1 + ("description" in tool_input):
+            return tool_input[key]
+    if isinstance(tool_input.get("command"), str):
+        rest = {k: v for k, v in tool_input.items() if k not in ("command", "description")}
+        return tool_input["command"] + "\n\n" + json.dumps(rest, ensure_ascii=False, indent=1)
+    return json.dumps(tool_input, ensure_ascii=False, indent=1)
+
+
+def ask(source, data):
+    """Waits for Allow or Deny in VoidBar. None when it is not running, when
+    it lets the request go, or when Claude Code was answered directly."""
+    if source == "codex" or data.get("tool_name") in OPEN_QUESTIONS:
+        return None  # Codex holds its own prompt back until the hook is done
+    text = details(data.get("tool_input"))
+    if not text or len(text) > MAX_ASK:
+        return None  # nothing to judge by, or too long to judge in the notch
+    request = {
+        "src": source,
+        "sid": str(data.get("session_id") or ""),
+        "tool": str(data.get("tool_name") or ""),
+        "text": text,
+    }
+    # A relative name: socket paths are limited to 104 bytes.
+    os.chdir(FEED_DIR)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as link:
+        link.settimeout(2)
+        link.connect("ask.sock")
+        link.sendall((json.dumps(request) + "\n").encode("utf-8"))
+        link.settimeout(None)
+        answer = link.recv(16).strip()
+    return {b"allow": "allow", b"deny": "deny"}.get(answer)
+
+
 def main():
     source = sys.argv[1] if len(sys.argv) > 1 else "claude-cli"
     try:
@@ -232,6 +288,14 @@ def main():
             return
         record = build(source, data)
         append((json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8"))
+        if data["hook_event_name"] == "PermissionRequest":
+            behavior = ask(source, data)
+            if behavior:
+                decision = {"behavior": behavior}
+                if behavior == "deny":
+                    decision["message"] = "The user denied this in VoidBar."
+                print(json.dumps({"hookSpecificOutput": {
+                    "hookEventName": "PermissionRequest", "decision": decision}}))
     except Exception:
         pass
 

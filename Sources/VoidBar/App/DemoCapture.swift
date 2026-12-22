@@ -44,6 +44,8 @@ struct DemoScript {
         case select(NotchViewModel.Tab)
         /// Opens the journey of the first agent, as a click on it would.
         case openAgent
+        /// Allows the permission the promo opens on, as the button does.
+        case allow
         case type(String)
         /// A new Codex response lands and the usage pane re-reads its limits.
         case codexResponse
@@ -111,7 +113,25 @@ struct DemoScript {
         Step(at: 6.9, action: .close),
     ]
 
-    static let scenes: [Scene] = [
+    /// The advert: a hand on the folded notch, the request, Allow, the agent
+    /// back at work, then limits and the everyday tabs. `make-promo.py` cuts
+    /// and titles it, and relies on these times.
+    static let promo: [Step] = [
+        Step(at: 2.4, action: .open),
+        Step(at: 6.0, action: .allow),
+        Step(at: 8.4, action: .select(.usage)),
+        Step(at: 11.4, action: .select(.home)),
+        Step(at: 13.0, action: .select(.shelf)),
+        Step(at: 14.2, action: .select(.timer)),
+        Step(at: 15.6, action: .close),
+    ]
+
+    /// VOIDBAR_CAPTURE_PROMO=1 records the advert alone, without the stills.
+    static let promoOnly = ProcessInfo.processInfo.environment["VOIDBAR_CAPTURE_PROMO"] == "1"
+
+    static let scenes: [Scene] = promoOnly ? [
+        Scene(name: "promo", steps: promo, length: 16.6, showsUsageTab: true),
+    ] : [
         Scene(name: "panel-tour", steps: walkthrough, length: length, showsUsageTab: false),
         Scene(name: "limits-tour", steps: usageTour, length: 7.7, showsUsageTab: true),
     ]
@@ -204,7 +224,9 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
         // On screen so SwiftUI animates in real time, but below everything and
         // invisible; frames are read from the view, not from the display.
         window.level = .init(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 1)
-        window.alphaValue = 0.01
+        // The promo is read from the window server, which applies the alpha;
+        // under the desktop picture it stays out of sight either way.
+        window.alphaValue = DemoScript.promoOnly ? 1 : 0.01
         if let screen = NSScreen.main {
             window.setFrameOrigin(CGPoint(x: screen.frame.minX, y: screen.frame.minY))
         }
@@ -213,7 +235,7 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
 
         // Give the first layout a moment before anything is recorded.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-            self?.captureStills()
+            if !DemoScript.promoOnly { self?.captureStills() }
             self?.startScene(0)
         }
     }
@@ -453,6 +475,11 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
     private func startScene(_ index: Int) {
         sceneIndex = index
         reset(for: scene)
+        if DemoScript.promoOnly {
+            stage?.showsCaption = false
+            vm?.tab = .agents
+            vm?.agents.showDemo(DemoGallery.agentSessions(), asks: [DemoGallery.ask()])
+        }
         pending = scene.steps
         frames = []
         typing = nil
@@ -497,7 +524,7 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
         }
 
         let name = String(format: "%04d.png", frames.count)
-        write(snapshot(), to: "frames-\(scene.name)/\(name)")
+        write(DemoScript.promoOnly ? windowImage() ?? snapshot() : snapshot(), to: "frames-\(scene.name)/\(name)")
         frames.append((name, now))
 
         if now >= scene.length {
@@ -518,6 +545,13 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
             stage.chapter = scene.chapters.firstIndex(of: tab)
         case .openAgent:
             withAnimation(.snappy) { vm.agents.focusedID = DemoGallery.leadAgentID }
+        case .allow:
+            var sessions = DemoGallery.agentSessions()
+            if let index = sessions.firstIndex(where: { $0.id == DemoGallery.ask().agentID }) {
+                sessions[index].recordedState = .working
+                sessions[index].lastTool = ToolActivity(name: "Bash", summary: "prisma migrate deploy", running: true)
+            }
+            withAnimation(.snappy) { vm.agents.showDemo(sessions) }
         case .type(let text):
             typing = (text, now)
         case .codexResponse:
@@ -553,6 +587,18 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Pixels
 
+    /// The window as composited, fast enough for 30 frames a second. An app
+    /// may read its own windows without Screen Recording. The call is gone
+    /// from the current SDK, hence the lookup.
+    private func windowImage() -> NSBitmapImageRep? {
+        typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+        guard let window, let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return nil }
+        let capture = unsafeBitCast(symbol, to: Capture.self)
+        // Just this window (1 << 3), without its shadow (1 << 0), at full resolution (1 << 3).
+        return capture(.null, 1 << 3, UInt32(window.windowNumber), 1 << 0 | 1 << 3)
+            .map { NSBitmapImageRep(cgImage: $0.takeRetainedValue()) }
+    }
+
     private func snapshot() -> NSBitmapImageRep {
         guard let view = window?.contentView,
               let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
@@ -565,6 +611,9 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
     private func write(_ rep: NSBitmapImageRep, to name: String) {
         let url = directory.appendingPathComponent(name)
         writer.async {
+            // The snapshot is in the display's own colour space, and the encoders
+            // that follow ignore profiles: without this the reds come out dull.
+            let rep = rep.converting(to: .sRGB, renderingIntent: .default) ?? rep
             guard let data = rep.representation(using: .png, properties: [:]) else { return }
             try? data.write(to: url)
         }
@@ -590,13 +639,13 @@ private struct DemoStage: View {
     @ObservedObject var vm: NotchViewModel
     @ObservedObject var stage: StageState
 
-    private static let backdrop = Color(red: 0.086, green: 0.090, blue: 0.102)
-    private static let menuBar = Color(red: 0.165, green: 0.172, blue: 0.188)
+    private static let backdrop = Color(red: 0.776, green: 0.051, blue: 0.090)
+    private static let menuBar = Color(red: 0.600, green: 0.035, blue: 0.067)
 
     var body: some View {
         ZStack(alignment: .top) {
             RadialGradient(
-                colors: [Color(red: 0.13, green: 0.135, blue: 0.15), Self.backdrop],
+                colors: [Color(red: 0.90, green: 0.12, blue: 0.13), Self.backdrop],
                 center: .top,
                 startRadius: 10,
                 endRadius: 520
@@ -782,6 +831,12 @@ enum DemoGallery {
             }
         }
         return journey
+    }
+
+    /// What the waiting session in `agentSessions` asks for.
+    static func ask() -> AgentAsk {
+        AgentAsk(id: 0, source: .claudeApp, sessionID: "b", tool: "Bash",
+                 text: "npx prisma migrate deploy", receivedAt: Date())
     }
 
     /// The session whose journey the recordings open.

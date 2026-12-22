@@ -15,7 +15,8 @@ for name in overview agents agent-journey:journey usage media:music sound shelf 
     ffmpeg -v error -y -i "$ROOT/docs/assets/${name%%:*}.jpg" \
         -vf "crop=1396:520:2:0" -q:v 3 "$OUT/panel/${name##*:}.jpg"
 done
-sips -s format png -z 256 256 "$ROOT/Resources/AppIcon.icns" --out "$OUT/icon.png" >/dev/null
+swift "$ROOT/Scripts/make-icon.swift" "$ROOT/Resources/AppIcon.icns" "$OUT/icon.png" "$OUT/icon-small.png"
+cp "$OUT/icon.png" "$ROOT/docs/assets/icon.png"
 
 for file in "$OUT"/*.png "$OUT"/panel/*.jpg; do
     echo "    $(basename "$file") $(( $(stat -f %z "$file") / 1024 )) KB"

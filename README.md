@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/icon.png" width="96" height="96" alt="VoidBar app icon">
+  <img src="docs/assets/banner.png" width="860" alt="VoidBar: Claude Code and Codex in your MacBook notch. An eye made of black cubes with a white cube for a pupil, on red">
 </p>
 
 <h1 align="center">VoidBar</h1>
@@ -10,15 +10,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-E0101A?style=for-the-badge&logo=apple&logoColor=white"></a>
-  <a href="https://xand0dev.github.io/VoidBar/"><img alt="Website" src="https://img.shields.io/badge/Website-1C1E21?style=for-the-badge&logo=safari&logoColor=white"></a>
+  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-C60D17?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://xand0dev.github.io/VoidBar/"><img alt="Website" src="https://img.shields.io/badge/Website-0E0204?style=for-the-badge&logo=safari&logoColor=white"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xand0dev/VoidBar?color=1C1E21&label=release"></a>
+  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xand0dev/VoidBar?color=0E0204&label=release"></a>
   <a href="https://github.com/xand0dev/VoidBar/actions/workflows/build.yml"><img alt="Build" src="https://github.com/xand0dev/VoidBar/actions/workflows/build.yml/badge.svg"></a>
-  <a href="https://github.com/xand0dev/VoidBar/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/xand0dev/VoidBar?color=E0101A&logo=github"></a>
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/xand0dev/VoidBar?color=1C1E21"></a>
+  <a href="https://github.com/xand0dev/VoidBar/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/xand0dev/VoidBar?color=C60D17&logo=github"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/xand0dev/VoidBar?color=0E0204"></a>
   <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-000?logo=apple">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
 </p>
@@ -83,6 +83,10 @@ Closed, the notch keeps a thin live activity: how many agents are at work, and a
 <summary><strong>Set up the agent hooks</strong></summary>
 
 VoidBar reads a local feed that a small hook script writes. The script keeps only short, redacted summaries (no file contents, no tool output, secrets masked), never blocks the agent, and sends nothing over the network.
+
+Press **Set up** in the Agents tab or in Preferences. It registers the hook in Claude Code and Codex, keeps your other hooks, and saves a backup next to each file; **Remove** undoes it. In Codex, type `/hooks` once and trust the hook.
+
+To do it by hand:
 
 1. Copy [`Scripts/hooks/agent-events.py`](Scripts/hooks/agent-events.py) to `~/.claude/hooks/agent-events.py`.
 2. **Claude Code:** in `~/.claude/settings.json`, register it as a command hook for `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `Notification`, `SubagentStart`, `SubagentStop`, `Stop`, `StopFailure` and `SessionEnd`:

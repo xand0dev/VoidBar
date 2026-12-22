@@ -21,13 +21,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Menu bar item
 
+    /// The app icon's eye in one colour: a six-sided lens with a cube for a pupil.
+    private static func statusGlyph() -> NSImage {
+        func path(_ points: [(CGFloat, CGFloat)], closed: Bool = true) -> NSBezierPath {
+            let path = NSBezierPath()
+            path.move(to: NSPoint(x: points[0].0, y: points[0].1))
+            points.dropFirst().forEach { path.line(to: NSPoint(x: $0.0, y: $0.1)) }
+            if closed { path.close() }
+            path.lineJoinStyle = .round
+            return path
+        }
+        let image = NSImage(size: NSSize(width: 20, height: 16), flipped: false) { _ in
+            NSColor.black.set()
+            let lens = path([(1.2, 8), (6, 2.4), (14, 2.4), (18.8, 8), (14, 13.6), (6, 13.6)])
+            lens.lineWidth = 1.6
+            lens.stroke()
+            path([(10, 4.4), (13.1, 6.2), (13.1, 9.8), (10, 11.6), (6.9, 9.8), (6.9, 6.2)]).fill()
+            NSGraphicsContext.current?.compositingOperation = .clear
+            for edge in [[(6.9, 9.8), (10, 8), (13.1, 9.8)], [(10, 8), (10, 4.4)]] as [[(CGFloat, CGFloat)]] {
+                let line = path(edge, closed: false)
+                line.lineWidth = 0.8
+                line.stroke()
+            }
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "VoidBar"
+        return image
+    }
+
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(
-            systemSymbolName: "eye.fill",
-            accessibilityDescription: "VoidBar"
-        )
-        item.button?.image?.isTemplate = true
+        item.button?.image = Self.statusGlyph()
 
         let menu = NSMenu()
         // Enabling is decided here, not guessed from the responder chain: the

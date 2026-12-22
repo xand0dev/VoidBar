@@ -1,6 +1,7 @@
 #!/usr/bin/env swift
 // Renders Resources/AppIcon.icns from code — no design tool in the loop.
-// Usage: swift Scripts/make-icon.swift <output.icns>
+// Usage: swift Scripts/make-icon.swift <output.icns> [icon.png] [icon-small.png]
+// The PNGs are for the website and the README; the small one is the simplified drawing.
 import AppKit
 
 let outPath = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "AppIcon.icns"
@@ -8,7 +9,7 @@ let iconset = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponen
 try? FileManager.default.removeItem(at: iconset)
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 
-func draw(size s: CGFloat) -> NSBitmapImageRep {
+func draw(size s: CGFloat, simple: Bool = false) -> NSBitmapImageRep {
     let px = Int(s)
     let rep = NSBitmapImageRep(
         bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px,
@@ -20,64 +21,75 @@ func draw(size s: CGFloat) -> NSBitmapImageRep {
     let ctx = NSGraphicsContext.current!.cgContext
     let k = s / 1024  // everything below is authored on a 1024 canvas
 
+    ctx.translateBy(x: 0, y: s)
+    ctx.scaleBy(x: k, y: -k)  // y runs down from here on
+
+    func rgb(_ hex: Int) -> CGColor {
+        CGColor(red: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255,
+                blue: CGFloat(hex & 255) / 255, alpha: 1)
+    }
+    func fill(_ points: [(CGFloat, CGFloat)], _ color: Int) {
+        ctx.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
+        ctx.closePath()
+        ctx.setFillColor(rgb(color))
+        ctx.fillPath()
+    }
+    // An isometric cube: top, left and right face around its middle.
+    func cube(_ x: CGFloat, _ y: CGFloat, _ a: CGFloat, _ top: Int, _ left: Int, _ right: Int) {
+        let h = a / 2, w = a * 0.866
+        fill([(x, y - a), (x + w, y - h), (x + w, y + h), (x, y + a), (x - w, y + h), (x - w, y - h)], left)
+        fill([(x, y), (x + w, y - h), (x + w, y + h), (x, y + a)], right)
+        fill([(x, y - a), (x + w, y - h), (x, y), (x - w, y - h)], top)
+    }
+
     // Rounded-square body, macOS proportions.
-    let body = CGRect(x: 100 * k, y: 100 * k, width: 824 * k, height: 824 * k)
-    let squircle = CGPath(roundedRect: body, cornerWidth: 185 * k, cornerHeight: 185 * k, transform: nil)
-    ctx.saveGState()
-    ctx.addPath(squircle)
+    let body = CGRect(x: 100, y: 100, width: 824, height: 824)
+    ctx.addPath(CGPath(roundedRect: body, cornerWidth: 185, cornerHeight: 185, transform: nil))
     ctx.clip()
     let gradient = CGGradient(
         colorsSpace: CGColorSpaceCreateDeviceRGB(),
-        colors: [
-            CGColor(red: 0.27, green: 0.27, blue: 0.30, alpha: 1),
-            CGColor(red: 0.07, green: 0.07, blue: 0.08, alpha: 1)
-        ] as CFArray,
+        colors: [rgb(0xFF4034), rgb(0xC40D18)] as CFArray,
         locations: [0, 1]
     )!
-    ctx.drawLinearGradient(
-        gradient,
-        start: CGPoint(x: body.midX, y: body.maxY),
-        end: CGPoint(x: body.midX, y: body.minY),
-        options: []
-    )
+    ctx.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 100), end: CGPoint(x: 512, y: 924), options: [])
 
-    // The notch itself, cut into the top edge.
-    let notchW = 330 * k, notchH = 86 * k, r = 34 * k
-    let nx = body.midX - notchW / 2, ny = body.maxY - notchH
+    // The notch itself, hanging from the top edge with its flared shoulders.
+    let half: CGFloat = 150, bottom: CGFloat = 196, r: CGFloat = 42, flare: CGFloat = 32
     let notch = CGMutablePath()
-    notch.move(to: CGPoint(x: nx, y: body.maxY))
-    notch.addLine(to: CGPoint(x: nx, y: ny + r))
-    notch.addQuadCurve(to: CGPoint(x: nx + r, y: ny), control: CGPoint(x: nx, y: ny))
-    notch.addLine(to: CGPoint(x: nx + notchW - r, y: ny))
-    notch.addQuadCurve(to: CGPoint(x: nx + notchW, y: ny + r), control: CGPoint(x: nx + notchW, y: ny))
-    notch.addLine(to: CGPoint(x: nx + notchW, y: body.maxY))
+    notch.move(to: CGPoint(x: 512 - half - flare, y: 100))
+    notch.addQuadCurve(to: CGPoint(x: 512 - half, y: 100 + flare), control: CGPoint(x: 512 - half, y: 100))
+    notch.addLine(to: CGPoint(x: 512 - half, y: bottom - r))
+    notch.addQuadCurve(to: CGPoint(x: 512 - half + r, y: bottom), control: CGPoint(x: 512 - half, y: bottom))
+    notch.addLine(to: CGPoint(x: 512 + half - r, y: bottom))
+    notch.addQuadCurve(to: CGPoint(x: 512 + half, y: bottom - r), control: CGPoint(x: 512 + half, y: bottom))
+    notch.addLine(to: CGPoint(x: 512 + half, y: 100 + flare))
+    notch.addQuadCurve(to: CGPoint(x: 512 + half + flare, y: 100), control: CGPoint(x: 512 + half, y: 100))
     notch.closeSubpath()
     ctx.addPath(notch)
-    ctx.setFillColor(CGColor(red: 0.02, green: 0.02, blue: 0.03, alpha: 1))
+    ctx.setFillColor(rgb(0x000000))
     ctx.fillPath()
 
-    // Eye
-    let cx = body.midX, cy = body.midY - 40 * k
-    let ew = 460 * k, eh = 250 * k
-    let lens = CGMutablePath()
-    lens.move(to: CGPoint(x: cx - ew / 2, y: cy))
-    lens.addQuadCurve(to: CGPoint(x: cx + ew / 2, y: cy), control: CGPoint(x: cx, y: cy + eh))
-    lens.addQuadCurve(to: CGPoint(x: cx - ew / 2, y: cy), control: CGPoint(x: cx, y: cy - eh))
-    lens.closeSubpath()
-    ctx.addPath(lens)
-    ctx.setFillColor(CGColor(gray: 1, alpha: 0.95))
-    ctx.fillPath()
-
-    ctx.addPath(lens)
-    ctx.clip()
-    ctx.setFillColor(CGColor(red: 0.04, green: 0.04, blue: 0.05, alpha: 1))
-    ctx.fillEllipse(in: CGRect(x: cx - 78 * k, y: cy - 78 * k, width: 156 * k, height: 156 * k))
-    ctx.setFillColor(CGColor(gray: 1, alpha: 0.9))
-    ctx.fillEllipse(in: CGRect(x: cx + 12 * k, y: cy + 26 * k, width: 40 * k, height: 40 * k))
-    ctx.restoreGState()
+    let cy: CGFloat = 552
+    if simple || s <= 32 {
+        // Sixteen cubes turn to dust down here: one stepped lens and a white cube.
+        fill([(130, cy), (330, cy - 232), (694, cy - 232), (894, cy), (694, cy + 232), (330, cy + 232)], 0x140305)
+        cube(512, cy, 172, 0xFFFFFF, 0xECE5D9, 0xAAA092)
+    } else {
+        // The eye: a ring of black cubes around a white one.
+        let a: CGFloat = 57, w = a * 1.732
+        let rows: [(CGFloat, [CGFloat])] = [
+            (-2, [-1, 0, 1]), (-1, [-2.5, -1.5, 1.5, 2.5]), (0, [-3, 3]), (1, [-2.5, -1.5, 1.5, 2.5]), (2, [-1, 0, 1])
+        ]
+        for (row, xs) in rows {
+            for x in xs {
+                cube(512 + x * w, cy + row * 1.5 * a, a * 0.97, 0x3A080D, 0x1C0406, 0x0A0203)
+            }
+            if row == 0 { cube(512, cy, a * 1.75, 0xFFFFFF, 0xECE5D9, 0xAAA092) }
+        }
+    }
 
     NSGraphicsContext.restoreGraphicsState()
-    return rep
+    return rep.retagging(with: .sRGB) ?? rep
 }
 
 for (size, name) in [
@@ -87,6 +99,11 @@ for (size, name) in [
 ] {
     let data = draw(size: CGFloat(size)).representation(using: .png, properties: [:])!
     try data.write(to: iconset.appendingPathComponent("\(name).png"))
+}
+
+for (index, size, simple) in [(2, 512, false), (3, 96, true)] where CommandLine.arguments.count > index {
+    let data = draw(size: CGFloat(size), simple: simple).representation(using: .png, properties: [:])!
+    try data.write(to: URL(fileURLWithPath: CommandLine.arguments[index]))
 }
 
 let task = Process()

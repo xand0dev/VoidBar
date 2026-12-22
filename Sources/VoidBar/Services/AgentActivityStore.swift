@@ -64,6 +64,8 @@ final class AgentActivityStore: ObservableObject {
     @Published private(set) var sessions: [AgentSession] = []
     @Published private(set) var summary = AgentSummary()
     @Published private(set) var hooksInstalled = AgentActivityFiles.feedExists
+    /// Permissions that can be answered from the notch, oldest first.
+    @Published private(set) var asks: [AgentAsk] = []
     /// The session whose journey is open in the Agents tab.
     @Published var focusedID: String?
 
@@ -72,6 +74,7 @@ final class AgentActivityStore: ObservableObject {
     private var rollouts: [AgentSession] = []
     private var lastRolloutScan = Date.distantPast
     private var timer: Timer?
+    private var askServer: AgentAskServer?
     #if DEBUG
     private var showsDemo = false
     #endif
@@ -80,8 +83,15 @@ final class AgentActivityStore: ObservableObject {
         tail = AgentFeedTail(url: feed)
     }
 
-    func start() {
+    func start(answersAsks: Bool = true) {
         guard timer == nil else { return }
+        if answersAsks {
+            let path = tail.url.deletingLastPathComponent().appendingPathComponent("ask.sock").path
+            let server = AgentAskServer(path: path) { [weak self] asks in
+                DispatchQueue.main.async { self?.asks = asks }
+            }
+            if server.start() { askServer = server }
+        }
         tick()
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -94,6 +104,25 @@ final class AgentActivityStore: ObservableObject {
     func stop() {
         timer?.invalidate()
         timer = nil
+        askServer?.stop()
+        askServer = nil
+        asks = []
+    }
+
+    func answer(_ ask: AgentAsk, _ answer: AgentAskServer.Answer) {
+        askServer?.answer(ask.id, answer)
+        // Gone from the notch at once; the server confirms a moment later.
+        asks.removeAll { $0.id == ask.id }
+    }
+
+    /// Requests whose session has moved on were answered in Claude Code.
+    private func releaseSettledAsks() {
+        for ask in asks {
+            guard let session = sessions.first(where: { $0.id == ask.agentID }),
+                  session.recordedState != .waiting,
+                  session.lastEventAt > ask.receivedAt.addingTimeInterval(0.5) else { continue }
+            askServer?.release(ask.id)
+        }
     }
 
     private var ticking = false
@@ -122,6 +151,7 @@ final class AgentActivityStore: ObservableObject {
                 }
                 if self.hooksInstalled != exists { self.hooksInstalled = exists }
                 if self.sessions != visible { self.sessions = visible }
+                self.releaseSettledAsks()
                 let summary = AgentSummary(sessions: visible, now: now)
                 if self.summary != summary { self.summary = summary }
             }
@@ -132,8 +162,9 @@ final class AgentActivityStore: ObservableObject {
 #if DEBUG
 extension AgentActivityStore {
     /// Capture-only: invented sessions. See `DemoCapture`.
-    func showDemo(_ sessions: [AgentSession]) {
+    func showDemo(_ sessions: [AgentSession], asks: [AgentAsk] = []) {
         showsDemo = true
+        self.asks = asks
         self.sessions = sessions
         summary = AgentSummary(sessions: sessions)
     }
