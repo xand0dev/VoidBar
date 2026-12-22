@@ -71,6 +71,8 @@ Open a session to see its journey: prompts, tool calls, files edited, subagents 
   <img src="docs/assets/agent-journey.jpg" width="860" alt="One agent session in detail: prompts, tool calls, files edited and recent steps">
 </p>
 
+The [setup guide](https://xand0dev.github.io/VoidBar/claude-code-notch/) has the full configuration, and there is an [honest comparison](https://xand0dev.github.io/VoidBar/notch-apps-for-claude-code/) with other notch apps for coding agents.
+
 Closed, the notch keeps a thin live activity: how many agents are at work, and a hand when one waits for you.
 
 <p align="center">
