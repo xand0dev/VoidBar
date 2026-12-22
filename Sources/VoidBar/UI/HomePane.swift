@@ -19,6 +19,7 @@ struct HomePane: View {
     @ObservedObject var usage: AgentUsageStore
     @ObservedObject var notes: NoteStore
     @ObservedObject var snippets: SnippetStore
+    @ObservedObject private var appearance = Appearance.shared
 
     private var plan: OverviewLayout.Plan {
         OverviewLayout.plan(order: tabs.widgets, activeTabs: tabs.activeTabs, hasContent: hasContent)
@@ -36,7 +37,7 @@ struct HomePane: View {
                     CubeRecord(media: vm.media, open: { vm.select(.media) })
                         .reveal(delay: 0.04)
                 }
-                CubeClock(large: !playing)
+                CubeClock(large: !playing, festive: appearance.isFestive)
                     .frame(maxWidth: .infinity)
                     .reveal(delay: 0.08)
                 if shown.contains(.limits) {
@@ -48,7 +49,8 @@ struct HomePane: View {
 
             CubeActivities(
                 agents: vm.agents,
-                chips: plan.tiles.filter { $0 != .limits && $0 != .nowPlaying }.compactMap(chip).prefix(3).map { $0 },
+                chips: Array(([newYearChip].compactMap { $0 }
+                    + plan.tiles.filter { $0 != .limits && $0 != .nowPlaying }.compactMap(chip)).prefix(3)),
                 openAgents: { vm.select(.agents) }
             )
             .reveal(delay: 0.16)
@@ -63,6 +65,14 @@ struct HomePane: View {
                 await usage.refresh()
                 try? await Task.sleep(for: .seconds(15))
             }
+        }
+    }
+
+    /// The days left until the new year, while the New Year look is on.
+    private var newYearChip: DeckChip.Model? {
+        guard appearance.isFestive, let left = Season.daysLeft(Season.now()) else { return nil }
+        return DeckChip.Model(id: "newYear", symbol: "snowflake", text: localized("%1$@ in %2$d d", String(left.year), left.days)) {
+            if tabs.activeTabs.contains(.calendar) { vm.select(.calendar) }
         }
     }
 

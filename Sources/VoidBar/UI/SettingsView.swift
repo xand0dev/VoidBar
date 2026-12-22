@@ -80,6 +80,11 @@ struct SettingsView: View {
                         .toggleStyle(.switch)
                         .controlSize(.small)
                         .help(localized("Off: click the notch to open it. Dragging a file onto the notch always opens it."))
+
+                    Toggle(localized("New Year look"), isOn: $appearance.newYear)
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .help(localized("Snow, lights and a countdown, from 15 December to 14 January."))
                 } header: {
                     Text(localized("Appearance"))
                 } footer: {

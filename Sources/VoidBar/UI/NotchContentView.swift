@@ -36,6 +36,16 @@ struct NotchContentView: View {
                 .transition(.opacity.animation(.easeOut(duration: 0.5)))
             }
 
+            if isOpen, appearance.isFestive {
+                ZStack {
+                    CubeSnow(animated: Theme.palette.animations)
+                    if Theme.palette.animations { CubeFireworks() }
+                }
+                .frame(width: size.width + 2 * topRadius, height: size.height)
+                .clipShape(NotchShape(topRadius: topRadius, bottomRadius: Theme.openBottomRadius))
+                .transition(.opacity.animation(.easeOut(duration: 0.5)))
+            }
+
             // The slab's edge catches the light where the pointer is. The top
             // meets the display and stays unlined.
             RimLight(
@@ -53,6 +63,15 @@ struct NotchContentView: View {
                 EdgeSweep(shape: NotchShape(topRadius: topRadius, bottomRadius: Theme.openBottomRadius))
                     .frame(width: size.width + 2 * topRadius, height: size.height)
                     .mask(Rectangle().padding(.top, 3))
+            }
+
+            if isOpen, appearance.isFestive {
+                CubeLights(
+                    shape: NotchShape(topRadius: topRadius, bottomRadius: Theme.openBottomRadius),
+                    animated: Theme.palette.animations
+                )
+                .frame(width: size.width + 2 * topRadius, height: size.height)
+                .transition(.opacity.animation(.easeOut(duration: 0.5)))
             }
 
             VStack(spacing: 0) {

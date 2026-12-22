@@ -277,3 +277,10 @@
 "New prompt" = "New prompt";
 "Subagent" = "Subagent";
 "Turn finished" = "Turn finished";
+
+/* New Year look */
+"New Year look" = "New Year look";
+"Snow, lights and a countdown, from 15 December to 14 January." = "Snow, lights and a countdown, from 15 December to 14 January.";
+"until %@" = "until %@";
+"happy new year" = "happy new year";
+"%1$@ in %2$d d" = "%1$@ in %2$d d";
