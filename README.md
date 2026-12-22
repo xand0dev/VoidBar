@@ -33,7 +33,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/walkthrough.gif" width="860" alt="VoidBar walkthrough: the notch opens onto the Overview, where a clock made of cubes assembles itself, then a focus timer, English-to-Ukrainian translation, and clipboard history">
+  <img src="docs/assets/panel-tour.gif" width="860" alt="VoidBar tour: the Overview with a clock made of cubes, the Agents tab with four Claude Code and Codex sessions, one session in detail, translation, and clipboard history">
 </p>
 
 **VoidBar** turns the dead space around the MacBook notch into a panel that opens with a click, or on hover if you prefer: an Overview with a clock built from cubes, music and a per-app sound mixer, a file shelf, clipboard history, a focus timer, notes, translation, calendar and weather. It also shows a **live view of every Claude Code and Codex session** you have running, and raises a hand when one of them needs you.
@@ -93,6 +93,8 @@ VoidBar reads a local feed that a small hook script writes. The script keeps onl
    Use `claude-app` instead of `claude-cli` in the Claude desktop app's settings.
 3. **Codex:** add the same events to `~/.codex/hooks.json` with the argument `codex`, then trust the hook once with `/hooks` in Codex. Until then VoidBar still shows Codex sessions from its logs.
 
+4. Turn on **Agents** in **Preferences → Tabs** if it is not in the tab bar yet.
+
 The feed lives at `~/Library/Application Support/VoidBar/agents/events.jsonl` and trims itself past 2 MB.
 
 </details>
@@ -100,10 +102,10 @@ The feed lives at `~/Library/Application Support/VoidBar/agents/events.jsonl` an
 ## Plan limits for Claude Code and Codex
 
 <p align="center">
-  <img src="docs/assets/usage-tour.gif" width="860" alt="Usage tab: Claude and Codex five-hour and weekly limits updating after a response (demo numbers)">
+  <img src="docs/assets/limits-tour.gif" width="860" alt="Usage tab: Claude and Codex five-hour and weekly limits updating after a response (demo numbers)">
 </p>
 
-Five-hour and weekly windows for every Claude account signed in on this Mac and for Codex, with the time to reset. No network request or sign-in by default:
+Five-hour and weekly windows for every Claude account signed in on this Mac and for Codex, with the time to reset. Turn the tab on in **Preferences → Tabs**. No network request or sign-in by default:
 
 - **Codex** writes its limits to its own session logs after each response; VoidBar reads the newest from `~/.codex/sessions`.
 - **Claude Code** reports Pro and Max limits to its [status line](https://code.claude.com/docs/en/statusline) command. In the Usage tab choose **Copy setup** and paste the `statusLine` entry into `~/.claude/settings.json`; VoidBar then prints a short line such as `Opus · 5h 24% · 7d 41%` and keeps only the two limit windows.
@@ -129,9 +131,6 @@ Five-hour and weekly windows for every Claude account signed in on this Mac and 
 Also: a **teleprompter**, a **keep-awake** switch in the header, English and Ukrainian localization, launch at login, customizable tab order, and a menu bar entry for Macs without a notch.
 
 ## Install
-
-> [!NOTE]
-> The latest download, 0.6.0, is older than this page. The agent monitor, plan limits, the cube Overview and the sound mixer are in the source now and will ship with the next release. To get them today, [build from source](#build-from-source).
 
 1. Download `VoidBar-<version>-arm64.dmg` from the [latest release](https://github.com/xand0dev/VoidBar/releases/latest).
 2. Open the disk image and drag **VoidBar** to **Applications**.
@@ -200,7 +199,7 @@ site                      the website (GitHub Pages)
 
 ## Privacy
 
-VoidBar has no analytics, advertising, accounts or project-operated server. Some features do talk to the network: Weather (`ipapi.co`, then Open-Meteo), TickTick (your private iCal URL), Spotify artwork from allow-listed CDN hosts, and Apple's Translation language assets. Clipboard history stays in memory; notes, snippets and settings stay on disk. The full map of network requests, storage and permissions is in [PRIVACY.md](PRIVACY.md).
+VoidBar has no analytics, advertising, accounts or project-operated server. Some features do talk to the network: Weather (`ipapi.co`, then Open-Meteo), TickTick (your private iCal URL), Spotify artwork from allow-listed CDN hosts, Claude limits (only when you press ↻), and Apple's Translation language assets. Clipboard history stays in memory; notes, snippets and settings stay on disk. The full map of network requests, storage and permissions is in [PRIVACY.md](PRIVACY.md).
 
 ## Contributing
 
@@ -212,15 +211,6 @@ VoidBar is small, native and readable — a good first Swift/macOS project to co
 - 🧪 **Like tests?** `swift test` runs in seconds; regression tests for hover, geometry and parsing are always welcome.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Also: [Changelog](CHANGELOG.md) · [Support](SUPPORT.md) · [Security policy](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md). Security reports go to [GitHub Security Advisories](https://github.com/xand0dev/VoidBar/security/advisories/new), not public issues.
-
-## Star history
-
-<a href="https://star-history.com/#xand0dev/VoidBar&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=xand0dev/VoidBar&type=Date&theme=dark">
-    <img alt="Star history of VoidBar" src="https://api.star-history.com/svg?repos=xand0dev/VoidBar&type=Date" width="600">
-  </picture>
-</a>
 
 If VoidBar is useful to you, a ⭐ helps more than you'd think.
 

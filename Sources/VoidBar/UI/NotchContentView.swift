@@ -170,6 +170,8 @@ struct NotchContentView: View {
                 }
                 Text(vm.media.sourceName ?? "")
                     .font(.system(size: 10, weight: .medium))
+                    .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(Theme.tertiary)
             }
         case .sound:

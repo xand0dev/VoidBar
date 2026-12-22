@@ -4,12 +4,17 @@ All notable changes to VoidBar are documented in this file. Versions before 0.6.
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-09-30
+## [0.7.0] - 2026-12-22
 
-A premium redesign built around an Overview of the tabs you use, a live island, and a look you can make your own.
+A redesign built around an Overview with a clock made of cubes, a live monitor for Claude Code and Codex agents, their plan limits, and a sound mixer.
 
 ### Added
 
+- Agents tab: every Claude Code and Codex session as an animated figure with its project, current step, and time at work. Click one to see its journey: prompts, tool calls, edited files, subagents, and the latest steps. The folded notch raises a hand when an agent waits for you. Claude Code sessions need the hook in `Scripts/hooks/agent-events.py`; Codex sessions also show from its own logs.
+- Limits for every Claude account signed in on this Mac, not only the default one.
+- Sound tab: output and microphone devices and levels, and a volume from 0 to 150% with mute for each app that is playing.
+- Keep-awake switch and volume in the panel's header.
+- Open on hover, as a choice in Preferences.
 - Overview tab, where the panel now opens: the player in a large card while something plays and a grid of widgets built from the tabs you use — agent limits, clipboard and snippets that copy with a click, focus timer, latest note, shelf, tasks, meetings, weather, and system load. Widgets can be switched off and reordered in Preferences.
 - Live island: while music plays or a timer runs, the folded notch grows a wing on each side with the cover or a timer ring and a live equalizer or countdown.
 - Appearance preferences: accent colour (six presets or any colour), aurora by content, in the accent, or off, its strength, and opening animations.
@@ -18,7 +23,11 @@ A premium redesign built around an Overview of the tabs you use, a live island, 
 
 ### Changed
 
-- A full visual redesign: lit cards with hairline edges, one accent colour, SF Rounded numerals, shared components across every tab, a slightly larger panel, a choreographed opening, and a soft aurora behind the content.
+- The notch opens with a click by default. Dragging a file onto it still opens it.
+- The Overview is now a clock built from red cubes with agents and five-hour limits beside it; red marks only what needs you.
+- One tab bar at the bottom replaces the side rails, with tabs grouped by purpose.
+- A full visual redesign: black panel, one accent colour, shared components across every tab, a slightly larger panel, and a choreographed opening.
+- New README and website.
 
 ## [0.6.0] - 2026-09-29
 

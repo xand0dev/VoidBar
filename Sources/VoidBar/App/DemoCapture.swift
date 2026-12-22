@@ -42,7 +42,8 @@ struct DemoScript {
         case open
         case close
         case select(NotchViewModel.Tab)
-        case startTimer
+        /// Opens the journey of the first agent, as a click on it would.
+        case openAgent
         case type(String)
         /// A new Codex response lands and the usage pane re-reads its limits.
         case codexResponse
@@ -87,14 +88,15 @@ struct DemoScript {
         .text("Design review moved to Thursday, 15:00"),
     ]
 
-    /// Overview → Focus Timer → Translation → Clipboard, then fold away.
+    /// Overview → Agents (and one agent's journey) → Translation → Clipboard,
+    /// then fold away.
     static let walkthrough: [Step] = [
-        Step(at: 1.2, action: .open),
-        Step(at: 4.1, action: .select(.timer)),
-        Step(at: 4.8, action: .startTimer),
-        Step(at: 6.5, action: .select(.translate)),
-        Step(at: 6.9, action: .type(translationInput)),
-        Step(at: 9.4, action: .select(.clipboard)),
+        Step(at: 0.5, action: .open),
+        Step(at: 3.0, action: .select(.agents)),
+        Step(at: 5.2, action: .openAgent),
+        Step(at: 7.0, action: .select(.translate)),
+        Step(at: 7.3, action: .type(translationInput)),
+        Step(at: 9.8, action: .select(.clipboard)),
         Step(at: 11.2, action: .close),
     ]
 
@@ -110,8 +112,8 @@ struct DemoScript {
     ]
 
     static let scenes: [Scene] = [
-        Scene(name: "walkthrough", steps: walkthrough, length: length, showsUsageTab: false),
-        Scene(name: "usage-tour", steps: usageTour, length: 7.7, showsUsageTab: true),
+        Scene(name: "panel-tour", steps: walkthrough, length: length, showsUsageTab: false),
+        Scene(name: "limits-tour", steps: usageTour, length: 7.7, showsUsageTab: true),
     ]
 
     /// Invented limits for the usage still, relative to the capture time so
@@ -123,6 +125,14 @@ struct DemoScript {
             plan: nil,
             recordedAt: now.addingTimeInterval(-3 * 60)
         )
+    }
+
+    /// The second account's limits: almost out for the next two hours.
+    static func secondClaudeUsage(now: Date = Date()) -> AgentUsage {
+        var usage = claudeUsage(now: now)
+        usage.session?.usedPercent = 91
+        usage.weekly?.usedPercent = 22
+        return usage
     }
 
     static func codexUsage(now: Date = Date(), afterResponse: Bool = false) -> AgentUsage {
@@ -233,6 +243,11 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
                 + rest.map { .init(id: $0, isEnabled: false) }
         }
 
+        // The Agents tab is on by default only where the hook has run.
+        if let index = vm.tabManager.configs.firstIndex(where: { $0.id == .agents }) {
+            vm.tabManager.configs[index].isEnabled = true
+        }
+
         vm.media.showDemo(
             title: DemoScript.track.title,
             artist: DemoScript.track.artist,
@@ -253,9 +268,9 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
         vm.tab = .home
         vm.timer.state = .idle
         vm.timer.selectDuration(25 * 60)
-        timerStartedAt = nil
+        vm.agents.focusedID = nil
         vm.translator.showDemo(input: "", output: "")
-        vm.usage.showDemo(claude: DemoScript.claudeUsage(), codex: DemoScript.codexUsage())
+        vm.usage.showDemo(claude: DemoScript.claudeUsage(), codex: DemoScript.codexUsage(), second: DemoScript.secondClaudeUsage())
         setUsageTabEnabled(scene.showsUsageTab)
         stage?.chapters = scene.chapters
         stage?.chapter = 0
@@ -372,7 +387,7 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
 
         // One agent's journey, opened as a click would.
         vm.tab = .agents
-        vm.agents.focusedID = "\(AgentSource.claudeCLI.rawValue)/a"
+        vm.agents.focusedID = DemoGallery.leadAgentID
         settle()
         write(snapshot(), to: "gallery/91-agent-journey.png")
         vm.agents.focusedID = nil
@@ -469,9 +484,6 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
             position: DemoScript.trackStart + now,
             isPlaying: true
         )
-        if vm.timer.state == .running, let started = timerStartedAt {
-            vm.timer.timeRemaining = max(0, vm.timer.selectedDuration - floor(now - started))
-        }
         if let typing {
             let perCharacter = 0.045
             let count = min(typing.text.count, Int((now - typing.from) / perCharacter))
@@ -493,8 +505,6 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private var timerStartedAt: TimeInterval?
-
     private func perform(_ action: DemoScript.Action, at now: TimeInterval) {
         guard let vm, let stage else { return }
         switch action {
@@ -506,13 +516,13 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
         case .select(let tab):
             vm.tab = tab
             stage.chapter = scene.chapters.firstIndex(of: tab)
-        case .startTimer:
-            vm.timer.state = .running
-            timerStartedAt = now
+        case .openAgent:
+            withAnimation(.snappy) { vm.agents.focusedID = DemoGallery.leadAgentID }
         case .type(let text):
             typing = (text, now)
         case .codexResponse:
-            vm.usage.showDemo(claude: vm.usage.claude, codex: DemoScript.codexUsage(afterResponse: true))
+            vm.usage.showDemo(claude: vm.usage.claude, codex: DemoScript.codexUsage(afterResponse: true),
+                              second: DemoScript.secondClaudeUsage())
         }
     }
 
@@ -774,6 +784,9 @@ enum DemoGallery {
         return journey
     }
 
+    /// The session whose journey the recordings open.
+    static let leadAgentID = "\(AgentSource.claudeCLI.rawValue)/a"
+
     static func fill(_ vm: NotchViewModel) {
         let now = Date()
         vm.agents.showDemo(agentSessions(now: now))
@@ -781,7 +794,7 @@ enum DemoGallery {
             ("Launch checklist.pdf", NSWorkspace.shared.icon(for: .pdf)),
             ("Hero shot.png", DemoArtwork.make(side: 256)),
             ("Release notes.md", NSWorkspace.shared.icon(for: .plainText)),
-            ("VoidBar-0.6.0-arm64.dmg", NSWorkspace.shared.icon(for: .diskImage)),
+            ("VoidBar-0.7.0-arm64.dmg", NSWorkspace.shared.icon(for: .diskImage)),
             ("Roadmap.key", NSWorkspace.shared.icon(for: .presentation)),
         ])
         vm.snippets.showDemo([
@@ -791,7 +804,7 @@ enum DemoGallery {
             Snippet(label: "Sign-off", text: "Thanks — talk soon."),
         ])
         vm.notes.showDemo([
-            "Release checklist\n– Tag v0.6.0\n– Upload the social preview\n– Draft the Show HN post",
+            "Release checklist\n– Tag v0.7.0\n– Update the changelog\n– Check the disk image",
             "Menu bar quick toggles?",
             "Call the design team at 16:00",
         ])
@@ -827,23 +840,20 @@ enum DemoGallery {
             }
         ))
         vm.tickTick.showDemo([
-            TickTickTask(id: "a", title: "Record the new README walkthrough", isCompleted: false,
+            TickTickTask(id: "a", title: "Record the walkthrough", isCompleted: false,
                          dueDate: now, priority: 5),
-            TickTickTask(id: "b", title: "Reply to the Product Hunt comments", isCompleted: false,
+            TickTickTask(id: "b", title: "Reply to the open issues", isCompleted: false,
                          dueDate: now.addingTimeInterval(86400), priority: 3),
             TickTickTask(id: "c", title: "Review the translation strings", isCompleted: false,
                          dueDate: nil, priority: 1),
-            TickTickTask(id: "d", title: "Tag v0.6.0", isCompleted: true, dueDate: now, priority: 0),
+            TickTickTask(id: "d", title: "Tag v0.7.0", isCompleted: true, dueDate: now, priority: 0),
         ])
         vm.monitor.cpuUsage = 23.4
         vm.monitor.memoryUsage = 61.2
         vm.monitor.networkDownloadSpeed = 2.4 * 1024 * 1024
         vm.monitor.networkUploadSpeed = 320 * 1024
-        vm.teleprompter.text = "Hi, I'm showing VoidBar today. It lives in the MacBook notch, opens when you hover, and gets out of the way when you leave."
-        var second = DemoScript.claudeUsage()
-        second.session?.usedPercent = 91
-        second.weekly?.usedPercent = 22
-        vm.usage.showDemo(claude: DemoScript.claudeUsage(), codex: DemoScript.codexUsage(), second: second)
+        vm.teleprompter.text = "Hi, I'm showing VoidBar today. It lives in the MacBook notch, opens with a click, and gets out of the way when you leave."
+        vm.usage.showDemo(claude: DemoScript.claudeUsage(), codex: DemoScript.codexUsage(), second: DemoScript.secondClaudeUsage())
         vm.sound.showDemo()
     }
 }
