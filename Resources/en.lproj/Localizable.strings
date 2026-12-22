@@ -219,7 +219,7 @@
 "Claude Code · App" = "Claude Code · App";
 "The turn failed" = "The turn failed";
 "See your agents here" = "See your agents here";
-"Start a new session and it shows up here.\nIn Codex, type /hooks once and trust VoidBar's hook." = "Start a new session and it shows up here.\nIn Codex, type /hooks once and trust VoidBar's hook.";
+"Start a new session and it shows up here." = "Start a new session and it shows up here.";
 "A settings file could not be changed. Preferences shows which one." = "A settings file could not be changed. Preferences shows which one.";
 "Install Claude Code or Codex first, then come back to this tab." = "Install Claude Code or Codex first, then come back to this tab.";
 "VoidBar adds a small hook to the settings of Claude Code and Codex. Your other hooks stay, and a backup is kept." = "VoidBar adds a small hook to the settings of Claude Code and Codex. Your other hooks stay, and a backup is kept.";

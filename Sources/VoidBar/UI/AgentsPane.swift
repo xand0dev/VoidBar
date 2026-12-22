@@ -138,7 +138,7 @@ private struct AgentSetupPrompt: View {
     private var message: String {
         if ready {
             return setup.hasCodexHook
-                ? localized("Start a new session and it shows up here.\nIn Codex, type /hooks once and trust VoidBar's hook.")
+                ? localized("Start a new session and it shows up here.") + "\n" + localized("In Codex, type /hooks once and trust VoidBar's hook.")
                 : localized("Claude Code and Codex sessions show up here as soon as they start working.")
         }
         if setup.needsTools { return AgentHookSetup.toolsMessage }

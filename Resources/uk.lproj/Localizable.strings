@@ -215,7 +215,7 @@
 "Claude Code · App" = "Claude Code · Застосунок";
 "The turn failed" = "Хід завершився з помилкою";
 "See your agents here" = "Тут будуть ваші агенти";
-"Start a new session and it shows up here.\nIn Codex, type /hooks once and trust VoidBar's hook." = "Почніть нову сесію, і вона з'явиться тут.\nУ Codex один раз введіть /hooks і підтвердьте хук VoidBar.";
+"Start a new session and it shows up here." = "Почніть нову сесію, і вона з'явиться тут.";
 "A settings file could not be changed. Preferences shows which one." = "Один із файлів налаштувань не вдалося змінити. Який саме, видно в параметрах.";
 "Install Claude Code or Codex first, then come back to this tab." = "Спершу встановіть Claude Code або Codex, а потім поверніться сюди.";
 "VoidBar adds a small hook to the settings of Claude Code and Codex. Your other hooks stay, and a backup is kept." = "VoidBar додасть невеликий хук у налаштування Claude Code і Codex. Інші ваші хуки залишаться, а копія файлу збережеться.";
