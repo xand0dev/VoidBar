@@ -613,8 +613,8 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
         writer.async {
             // The snapshot is in the display's own colour space, and the encoders
             // that follow ignore profiles: without this the reds come out dull.
-            let rep = rep.converting(to: .sRGB, renderingIntent: .default) ?? rep
-            guard let data = rep.representation(using: .png, properties: [:]) else { return }
+            let still = rep.converting(to: .sRGB, renderingIntent: .default) ?? rep
+            guard let data = still.representation(using: .png, properties: [:]) else { return }
             try? data.write(to: url)
         }
     }

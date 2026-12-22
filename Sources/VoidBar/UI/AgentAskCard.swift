@@ -69,7 +69,7 @@ struct AgentAskCard: View {
 
     /// Spells out characters that would not show, or would reorder the text
     /// around them, so the command reads as it will run.
-    static func visible(_ text: String) -> String {
+    nonisolated static func visible(_ text: String) -> String {
         var out = ""
         for scalar in text.unicodeScalars {
             switch scalar.properties.generalCategory {
