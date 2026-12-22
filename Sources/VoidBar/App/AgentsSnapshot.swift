@@ -8,6 +8,11 @@ import SwiftUI
 /// without hovering the notch.
 ///
 ///     VOIDBAR_AGENTS_SNAPSHOT=/tmp/shots [VOIDBAR_AGENTS_SNAPSHOT_SECONDS=60] VoidBar
+///
+/// Preferences are rendered too. With VOIDBAR_AGENTS_SNAPSHOT_SETUP=1 it sets
+/// the hooks up after four seconds, as the button does: point HOME and
+/// CFFIXED_USER_HOME at a made-up home folder first. With
+/// VOIDBAR_AGENTS_SNAPSHOT_DENY=1 it denies each request after a few seconds.
 @MainActor
 enum AgentsSnapshot {
     static let environmentKey = "VOIDBAR_AGENTS_SNAPSHOT"
@@ -39,7 +44,8 @@ enum AgentsSnapshot {
             }
             vm.tab = .agents
             vm.isOpen = open
-            vm.agents.start()
+            // One socket, one owner: the open panel answers.
+            vm.agents.start(answersAsks: open)
             let size = geometry.windowSize
             let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
                                   styleMask: .borderless, backing: .buffered, defer: false)
@@ -56,11 +62,29 @@ enum AgentsSnapshot {
             windows.append((open ? "open" : "island", window, vm))
         }
 
+        let settings = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 440, height: 680),
+                                styleMask: .titled, backing: .buffered, defer: false)
+        settings.isReleasedWhenClosed = false
+        settings.appearance = NSAppearance(named: .darkAqua)
+        if let vm = windows.first?.vm {
+            settings.contentView = NSHostingView(rootView: SettingsView(tabManager: vm.tabManager))
+            settings.alphaValue = 0.01
+            settings.orderFrontRegardless()
+            windows.append(("settings", settings, vm))
+        }
+        let setsUp = ProcessInfo.processInfo.environment["VOIDBAR_AGENTS_SNAPSHOT_SETUP"] == "1"
+
         var frame = 0
         let started = Date()
         let timer = Timer(timeInterval: 2, repeats: true) { timer in
             MainActor.assumeIsolated {
                 frame += 1
+                if let agents = windows.first?.vm.agents, let ask = agents.asks.first,
+                   ProcessInfo.processInfo.environment["VOIDBAR_AGENTS_SNAPSHOT_DENY"] == "1",
+                   Date().timeIntervalSince(ask.receivedAt) > 5 {
+                    agents.answer(ask, .deny)
+                }
+                if setsUp, frame == 2 { AgentHookSetup.shared.run(.install) }
                 for entry in windows {
                     guard let view = entry.window.contentView,
                           let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }

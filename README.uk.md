@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/icon.png" width="96" height="96" alt="Іконка VoidBar">
+  <img src="docs/assets/banner.png" width="860" alt="VoidBar: Claude Code і Codex у вирізі MacBook. Око з чорних кубиків із білим кубом замість зіниці, на червоному">
 </p>
 
 <h1 align="center">VoidBar</h1>
@@ -10,15 +10,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Завантажити для macOS" src="https://img.shields.io/badge/Завантажити_для_macOS-E0101A?style=for-the-badge&logo=apple&logoColor=white"></a>
-  <a href="https://xand0dev.github.io/VoidBar/"><img alt="Сайт" src="https://img.shields.io/badge/Сайт-1C1E21?style=for-the-badge&logo=safari&logoColor=white"></a>
+  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Завантажити для macOS" src="https://img.shields.io/badge/Завантажити_для_macOS-C60D17?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://xand0dev.github.io/VoidBar/"><img alt="Сайт" src="https://img.shields.io/badge/Сайт-0E0204?style=for-the-badge&logo=safari&logoColor=white"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Останній реліз" src="https://img.shields.io/github/v/release/xand0dev/VoidBar?color=1C1E21&label=release"></a>
+  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Останній реліз" src="https://img.shields.io/github/v/release/xand0dev/VoidBar?color=0E0204&label=release"></a>
   <a href="https://github.com/xand0dev/VoidBar/actions/workflows/build.yml"><img alt="Збірка" src="https://github.com/xand0dev/VoidBar/actions/workflows/build.yml/badge.svg"></a>
-  <a href="https://github.com/xand0dev/VoidBar/stargazers"><img alt="Зірки на GitHub" src="https://img.shields.io/github/stars/xand0dev/VoidBar?color=E0101A&logo=github"></a>
-  <a href="LICENSE"><img alt="Ліцензія MIT" src="https://img.shields.io/github/license/xand0dev/VoidBar?color=1C1E21"></a>
+  <a href="https://github.com/xand0dev/VoidBar/stargazers"><img alt="Зірки на GitHub" src="https://img.shields.io/github/stars/xand0dev/VoidBar?color=C60D17&logo=github"></a>
+  <a href="LICENSE"><img alt="Ліцензія MIT" src="https://img.shields.io/github/license/xand0dev/VoidBar?color=0E0204"></a>
   <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-000?logo=apple">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
 </p>
@@ -81,6 +81,12 @@
 <summary><strong>Налаштувати хуки агентів</strong></summary>
 
 VoidBar читає локальну стрічку, яку пише невеликий скрипт-хук. Він зберігає лише короткі знеособлені підсумки (без вмісту файлів і виводу інструментів, секрети замасковано), ніколи не блокує агента й нічого не надсилає в мережу.
+
+Натисніть **Налаштувати** у вкладці «Агенти» або в Налаштуваннях. VoidBar додасть хук у Claude Code і Codex, збереже ваші власні хуки й залишить резервну копію поруч із кожним файлом; **Прибрати** скасовує це. У Codex один раз введіть `/hooks` і довіртеся хуку.
+
+Коли Claude Code просить дозвіл, клацніть нотч: панель покаже всю команду й кнопки «Дозволити» та «Відхилити».
+
+Щоб налаштувати вручну:
 
 1. Скопіюйте [`Scripts/hooks/agent-events.py`](Scripts/hooks/agent-events.py) у `~/.claude/hooks/agent-events.py`.
 2. **Claude Code:** у `~/.claude/settings.json` зареєструйте його як command-хук для `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `Notification`, `SubagentStart`, `SubagentStop`, `Stop`, `StopFailure` і `SessionEnd`:

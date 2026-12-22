@@ -10,7 +10,7 @@
 .vb-panel { position: absolute; z-index: 20; top: 0; left: 50%; width: 700px; height: 262px; margin-left: -350px; background: #000; border-radius: 0 0 26px 26px; clip-path: inset(0 calc(50% - 150px) calc(100% - 36px) round 0 0 16px 16px); transition: clip-path .34s cubic-bezier(.3,.9,.3,1); }
 .vb-open .vb-panel { clip-path: inset(0 0 0 0 round 0 0 26px 26px); transition: clip-path .46s cubic-bezier(.22,1.18,.36,1); }
 .vb-panel::before { content: ""; position: absolute; inset: 60px 0 0; background-image: radial-gradient(rgba(120,140,230,.5) .7px, transparent 1px); background-size: 7px 7px; mask-image: radial-gradient(60% 80% at 0% 100%, #000, transparent); -webkit-mask-image: radial-gradient(60% 80% at 0% 100%, #000, transparent); opacity: .55; }
-.vb-panel::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; border: 1px solid #34373D; border-top: 0; opacity: 0; transition: opacity .3s; }
+.vb-panel::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; border: 0; opacity: 0; transition: opacity .3s; }
 .vb-open .vb-panel::after { opacity: 1; }
 .vb-in { position: absolute; inset: 0; opacity: 0; transform: scale(.94); transform-origin: 50% 0; transition: opacity .14s, transform .3s; visibility: hidden; }
 .vb-open .vb-in { opacity: 1; transform: none; visibility: visible; transition: opacity .24s .1s, transform .4s cubic-bezier(.22,1.18,.36,1); }
@@ -160,7 +160,7 @@
 .vb-file.drag { position: fixed; z-index: 60; pointer-events: none; cursor: grabbing; rotate: -4deg; background: none; }
 .vb-ico { width: 44px; height: 52px; display: block; }
 .vb-file .vb-ico { width: 52px; height: 61px; }
-.vb-win { border-radius: 14px; overflow: hidden; background: #0B0C0E; box-shadow: 0 0 0 1px #34373D, 0 40px 90px -20px #000; display: flex; flex-direction: column; }
+.vb-win { border-radius: 14px; overflow: hidden; background: #0B0C0E; box-shadow: 0 40px 90px -20px rgba(60, 0, 4, .8); display: flex; flex-direction: column; }
 .vb-win > header { height: 36px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #1A1C20; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.7); }
 .vb-win > header i { width: 11px; height: 11px; border-radius: 3px; background: #3A3D44; } .vb-win > header span { margin-left: 6px; }
 .vb-log { height: 312px; overflow-y: auto; scrollbar-width: none; padding: 14px 18px; font: 400 13.5px/1.75 var(--display); letter-spacing: -.04em; color: #C9CDD3; }

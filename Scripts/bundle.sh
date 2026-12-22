@@ -70,6 +70,10 @@ echo "==> compiling media helper"
 clang -fobjc-arc -dynamiclib -o "$APP/Contents/Resources/libvoidmedia.dylib" \
       "$ROOT/Sources/VoidBarMediaHelper/helper.m"
 
+echo "==> agent hooks"
+mkdir -p "$APP/Contents/Resources/hooks"
+cp "$ROOT"/Scripts/hooks/*.py "$APP/Contents/Resources/hooks/"
+
 # String tables go straight into the bundle rather than through SwiftPM
 # resources: the bundle is assembled by hand here, and .lproj folders in
 # Contents/Resources are where macOS itself looks for them. It then picks the

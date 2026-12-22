@@ -8,7 +8,7 @@
 <meta name="author" content="xand0dev">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://xand0dev.github.io/VoidBar/">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#990911">
 <meta name="color-scheme" content="dark">
 
 <meta property="og:type" content="website">
@@ -19,15 +19,15 @@
 <meta property="og:image" content="https://xand0dev.github.io/VoidBar/media/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The VoidBar panel open under the notch, with a clock made of red cubes and Claude and Codex limits">
+<meta property="og:image:alt" content="The VoidBar panel open under the notch, on a red ground, next to an eye made of black cubes">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="VoidBar: notch app for Mac with a Claude Code monitor">
 <meta name="twitter:description" content="Free, open source notch app for Mac. See every Claude Code and Codex session, their limits, music, files, clipboard and a timer in the MacBook notch.">
 <meta name="twitter:image" content="https://xand0dev.github.io/VoidBar/media/og.png">
-<meta name="twitter:image:alt" content="The VoidBar panel open under the notch, with a clock made of red cubes and Claude and Codex limits">
+<meta name="twitter:image:alt" content="The VoidBar panel open under the notch, on a red ground, next to an eye made of black cubes">
 
-<link rel="icon" type="image/png" href="media/icon.png">
+<link rel="icon" type="image/png" href="media/icon-small.png">
 <link rel="apple-touch-icon" href="media/icon.png">
 <link rel="preload" as="font" type="font/woff2" href="fonts/martian-mono-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/geologica-latin-wght-normal.woff2" crossorigin>
@@ -110,7 +110,7 @@
           "name": "How do my agents get into the notch?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Copy one script and register it in Claude Code or Codex. The setup guide has every step."
+            "text": "Press Set up in the Agents tab. VoidBar registers its hook in Claude Code and Codex, keeps your own hooks and saves a backup. The setup guide has every step."
           }
         },
         {
@@ -152,7 +152,7 @@
 
 <header class="bar">
   <nav aria-label="Main">
-    <a class="brand" href="#main"><img src="media/icon.png" alt="" width="20" height="20">VoidBar</a>
+    <a class="brand" href="#main"><img src="media/icon-small.png" alt="" width="20" height="20">VoidBar</a>
     <a href="#agents">Agents</a>
     <a href="#limits">Limits</a>
     <a href="#files">Files</a>
@@ -166,7 +166,7 @@
 <div class="vb-top vb-desk" data-demo></div>
 
 <main id="main" tabindex="-1">
-<section class="scene hero" data-form="clock" data-tab="home">
+<section class="scene hero" data-form="eye" data-tab="home">
   <div class="wrap">
     <div class="copy">
       <h1>Your agents raise a hand in the notch</h1>
@@ -190,15 +190,15 @@
 <section class="scene" id="agents" data-form="city" data-tab="agents">
   <div class="wrap"><div class="copy">
     <h2>See who is waiting from any window</h2>
-    <p>Run agents in four projects and you lose track of which one is asking. VoidBar keeps each session in the notch with its project, its current step and how long it has worked.</p>
+    <p>Run agents in four projects and you lose track of which one is asking. VoidBar keeps each session in the notch with its project, its current step and how long it has worked. When Claude Code asks for a permission, read the command and allow or deny it right there.</p>
     <ul class="legend">
       <li><i class="c"></i><span><b>Working.</b> Nothing for you to do.</span></li>
       <li><i class="c hot"></i><span><b>Needs you.</b> The notch raises a hand and shows how many wait.</span></li>
-      <li><i class="c off"></i><span><b>Done.</b> The session goes dark and says when it finished.</span></li>
+      <li><i class="c off"></i><span><b>Done.</b> The session fades and says when it finished.</span></li>
     </ul>
     <div class="asks vb-desk" data-asks></div>
     <button class="btn" type="button" data-open="agents">Open Agents in the notch</button>
-    <p class="small">A small hook writes short summaries to a file on your Mac. It leaves out file contents and tool output, masks secrets and sends nothing. <a href="claude-code-notch/">Set it up in four steps</a>.</p>
+    <p class="small">A small hook writes short summaries to a file on your Mac. It leaves out file contents and tool output, masks secrets and sends nothing. <a href="claude-code-notch/">Set it up with one button</a>.</p>
   </div></div>
 </section>
 
@@ -251,7 +251,7 @@
     <dl class="qa">
       <div><dt>How do I know the download is safe?</dt><dd>GitHub Actions builds every release from the public code. Each one has a SHA-256 checksum and a build attestation you can verify.</dd></div>
       <div><dt>What leaves my Mac?</dt><dd>No account, no analytics. Weather, TickTick, Spotify covers and the Claude refresh go online, and <a href="https://github.com/xand0dev/VoidBar/blob/main/PRIVACY.md">every request is listed</a>.</dd></div>
-      <div><dt>How do my agents get into the notch?</dt><dd>Copy one script and register it in Claude Code or Codex. <a href="claude-code-notch/">The setup guide has every step</a>.</dd></div>
+      <div><dt>How do my agents get into the notch?</dt><dd>Press Set up in the Agents tab. VoidBar registers its hook in Claude Code and Codex, keeps your own hooks and saves a backup. <a href="claude-code-notch/">The setup guide has every step</a>.</dd></div>
       <div><dt>My Mac has no notch.</dt><dd>The panel opens from the top center of the screen or from the menu bar icon.</dd></div>
       <div><dt>Does it run on Intel?</dt><dd>Releases are for Apple Silicon. Building from source on Intel should work but is untested.</dd></div>
       <div><dt>Which languages?</dt><dd>English and Ukrainian. Translations are welcome.</dd></div>
