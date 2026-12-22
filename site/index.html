@@ -3,563 +3,448 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VoidBar — the MacBook notch, finally useful</title>
-<meta name="description" content="VoidBar is a free, open-source, native macOS panel for the MacBook notch: an Overview of what matters, a live island, media, shelf, clipboard, notes, snippets, translation, focus timer, and Claude Code and Codex limits.">
-<meta name="theme-color" content="#050507">
+<title>VoidBar: Dynamic Island notch app for Mac, free and open source</title>
+<meta name="description" content="VoidBar turns the MacBook notch into a Dynamic Island for work: music, shelf, clipboard, focus timer, and a live monitor for Claude Code and Codex agents. Native, free, open source, macOS 15+.">
+<meta name="keywords" content="notch app for macOS, Dynamic Island for Mac, MacBook notch, Claude Code monitor, Codex agent monitor, AI agent status, menu bar app, open source macOS app">
+<meta name="author" content="xand0dev">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://xand0dev.github.io/VoidBar/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+
 <meta property="og:type" content="website">
-<meta property="og:title" content="VoidBar — the MacBook notch, finally useful">
-<meta property="og:description" content="A native, open-source productivity panel for the MacBook notch. No Electron, no account, no server.">
-<meta property="og:image" content="https://xand0dev.github.io/VoidBar/media/og.png">
+<meta property="og:site_name" content="VoidBar">
+<meta property="og:title" content="VoidBar — a Dynamic Island for your Mac's notch">
+<meta property="og:description" content="Free, open-source notch app for macOS: music, shelf, clipboard, focus timer, and a live monitor for your Claude Code and Codex agents.">
 <meta property="og:url" content="https://xand0dev.github.io/VoidBar/">
+<meta property="og:image" content="https://xand0dev.github.io/VoidBar/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The VoidBar panel open under the notch, with a clock made of red cubes and Claude and Codex limits">
+<meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="media/icon.png">
+<meta name="twitter:title" content="VoidBar — a Dynamic Island for your Mac's notch">
+<meta name="twitter:description" content="Free, open-source notch app for macOS with a live Claude Code and Codex agent monitor.">
+<meta name="twitter:image" content="https://xand0dev.github.io/VoidBar/media/og.png">
+<meta name="twitter:image:alt" content="The VoidBar panel open under the notch, with a clock made of red cubes and Claude and Codex limits">
+
+<link rel="icon" type="image/png" href="media/icon.png">
+<link rel="apple-touch-icon" href="media/icon.png">
+<link rel="preload" as="font" type="font/woff2" href="fonts/martian-mono-latin-wght-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/geologica-latin-wght-normal.woff2" crossorigin>
+<link rel="preload" as="image" href="media/panel/overview.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://xand0dev.github.io/VoidBar/#app",
+      "name": "VoidBar",
+      "alternateName": "VoidBar notch app for macOS",
+      "description": "A native, open-source notch app for macOS: a Dynamic Island-style panel with music, sound mixer, file shelf, clipboard history, notes, translation, focus timer, weather, and a live monitor for Claude Code and Codex agents and their plan limits.",
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Productivity",
+      "operatingSystem": "macOS 15 Sequoia or later",
+      "processorRequirements": "Apple Silicon (arm64)",
+      "url": "https://xand0dev.github.io/VoidBar/",
+      "downloadUrl": "https://github.com/xand0dev/VoidBar/releases/latest",
+      "installUrl": "https://github.com/xand0dev/VoidBar/releases/latest",
+      "softwareHelp": "https://github.com/xand0dev/VoidBar#install",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "inLanguage": ["en", "uk"],
+      "image": "https://xand0dev.github.io/VoidBar/media/og.png",
+      "screenshot": [
+        "https://xand0dev.github.io/VoidBar/media/panel/overview.jpg",
+        "https://xand0dev.github.io/VoidBar/media/panel/agents.jpg",
+        "https://xand0dev.github.io/VoidBar/media/panel/usage.jpg"
+      ],
+      "featureList": [
+        "Dynamic Island-style live activity in the MacBook notch",
+        "Live monitor for Claude Code and Codex agent sessions",
+        "Claude Code and Codex plan limits",
+        "Media controls and per-app sound mixer",
+        "File shelf and clipboard history",
+        "Focus timer, notes, snippets, teleprompter",
+        "Translation, calendar, weather, TickTick tasks, system monitor"
+      ],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@type": "Person", "name": "xand0dev", "url": "https://github.com/xand0dev" },
+      "sameAs": ["https://github.com/xand0dev/VoidBar"]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Is VoidBar free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. VoidBar is free and open source under the MIT License. There is no account, subscription, or analytics." } },
+        { "@type": "Question", "name": "Does VoidBar work on a Mac without a notch?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. On a Mac without a notch the panel opens from the top center of the screen or from the menu bar icon." } },
+        { "@type": "Question", "name": "How does VoidBar monitor Claude Code and Codex?", "acceptedAnswer": { "@type": "Answer", "text": "A small hook script registered in Claude Code and Codex appends short, redacted events to a file on your Mac. VoidBar reads that file and shows each session as working, thinking, waiting for you, or done. Nothing is sent to a server." } },
+        { "@type": "Question", "name": "Why does macOS warn when I first open VoidBar?", "acceptedAnswer": { "@type": "Answer", "text": "Releases are ad-hoc signed but not notarized with an Apple Developer ID yet. Open it once, then choose Open Anyway in System Settings → Privacy & Security. Every release ships a SHA-256 checksum and a GitHub build provenance attestation." } }
+      ]
+    }
+  ]
+}
+</script>
+
 <style>
+@font-face { font-family: "Martian Mono"; src: url(fonts/martian-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: "Geologica"; src: url(fonts/geologica-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+/* Tokens from the xand0dev profile and the BASE "Plan" system.
+   Red is meaning, not decoration: on this page it marks only an agent
+   that needs a person, and the one action that matters (download). */
 :root {
-  --bg: #050507;
-  --bg-2: #0b0c10;
-  --card: rgba(255,255,255,0.045);
-  --card-hi: rgba(255,255,255,0.08);
-  --line: rgba(255,255,255,0.09);
-  --text: rgba(255,255,255,0.94);
-  --muted: rgba(255,255,255,0.6);
-  --faint: rgba(255,255,255,0.38);
-  --accent: #85a8ff;
-  --accent-deep: #6b72fa;
-  --radius: 22px;
+  --void: #000;
+  --slab: #08080A;
+  --slab-2: #0F1013;
+  --slab-3: #16171A;
+  --edge: #202226;
+  --edge-2: #2A2C31;
+  --edge-hi: #3A3D42;
+  --text: #F2F3F5;
+  --text-2: #9A9FA7;
+  --text-3: #7F858E;
+  --red: #FF2A2A;
+  --red-deep: #E0101A;
+  --red-glow: rgba(224, 16, 26, .45);
+  --silver: #C9CDD3;
+  --display: "Martian Mono", ui-monospace, "SF Mono", monospace;
+  --body: "Geologica", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --gutter: clamp(18px, 4vw, 56px);
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--void); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--void); color: var(--text); font: 400 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+img, video, canvas, svg { display: block; max-width: 100%; }
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-color: var(--red); }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 4px; }
+::selection { background: var(--red); color: #fff; }
+p { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 760; letter-spacing: -.05em; line-height: .98; margin: 0; }
+code, pre, kbd { font-family: var(--display); font-size: .82em; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 var(--gutter); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- The menu bar: the top of this page is the top of a MacBook screen ---------- */
+.menubar { position: relative; z-index: 5; height: 38px; background: #1B1D21; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 var(--gutter); font-size: 14px; color: var(--text-2); }
+.menubar .left, .menubar .right { display: flex; gap: 22px; align-items: center; min-width: 0; }
+.menubar .right { justify-content: flex-end; }
+.menubar a { text-decoration: none; white-space: nowrap; }
+.menubar a:hover { color: var(--text); }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--text); font-weight: 600; }
+.brand img { width: 18px; height: 18px; border-radius: 5px; }
+@media (max-width: 760px) { .menubar .hide-s { display: none; } }
+
+/* The notch: a real button, with the collapsed island's live activity. */
+.notch {
+  all: unset; cursor: pointer; position: relative; z-index: 6;
+  width: 210px; height: 32px; background: #000; border-radius: 0 0 14px 14px;
+  display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 0;
+  font: 600 12px/1 var(--display); color: var(--text-2);
 }
-a { color: inherit; }
-img, video { display: block; max-width: 100%; height: auto; }
-.wrap { width: min(1160px, calc(100% - 32px)); margin: 0 auto; }
+@media (max-width: 560px) { .notch { width: 104px; padding: 6px 12px 0; } }
+.notch:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.notch .hand { width: 15px; height: 15px; color: #F5BD6A; animation: breathe 4s ease-in-out infinite; }
+.notch .count b { color: #F5BD6A; font-weight: 600; }
+.notch .count { display: flex; gap: 8px; }
+@keyframes breathe { 50% { opacity: .45; } }
 
-/* Aurora behind the hero */
-.aurora {
-  position: absolute; inset: -20% -10% auto; height: 900px; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(40% 45% at 30% 40%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%),
-    radial-gradient(35% 40% at 70% 35%, color-mix(in srgb, var(--accent-deep) 40%, transparent), transparent 70%),
-    radial-gradient(30% 35% at 50% 70%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
-  filter: blur(40px);
-  opacity: .55;
-  animation: drift 16s ease-in-out infinite alternate;
-  transition: background .6s;
+/* ---------- Hero: the panel pours out of the notch ---------- */
+/* The desktop behind the panel: graphite, so the black panel reads as a shape. */
+.demo { position: relative; padding: 0 var(--gutter); background: linear-gradient(#1B1D21, #0C0D0F 62%, var(--void)); }
+.stage { position: relative; max-width: 1180px; margin: -38px auto 0; padding-top: 38px; }
+.panel {
+  position: relative; aspect-ratio: 1396 / 520; background: #000;
+  border-radius: 0 0 3.4% 3.4% / 0 0 9.2% 9.2%; overflow: hidden;
+  clip-path: inset(0 41% 100% 41% round 0 0 14px 14px);
+  transition: clip-path .62s cubic-bezier(.2,.8,.2,1);
 }
-@keyframes drift { from { transform: translate3d(-3%, 0, 0) scale(1); } to { transform: translate3d(3%, 4%, 0) scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { .aurora { animation: none; } html { scroll-behavior: auto; } }
+.demo.open .panel { clip-path: inset(0 0 0 0 round 0 0 40px 40px); }
+.demo.intro-play .panel { animation: pour .7s .25s cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes pour { from { clip-path: inset(0 41% 100% 41% round 0 0 14px 14px); } }
+.panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+.panel img.on { opacity: 1; }
+.demo:not(.open) .panel img { transition: none; }
+.rail { display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: center; margin: 22px auto 0; max-width: 980px; }
+.rail button { all: unset; cursor: pointer; font: 500 14px/1 var(--body); color: var(--text-3); padding: 8px 11px; border-radius: 999px; }
+.rail button:hover { color: var(--text); }
+.rail button[aria-pressed="true"] { color: var(--text); background: var(--slab-3); box-shadow: inset 0 0 0 1px var(--edge-2); }
+.rail button:focus-visible { outline: 2px solid var(--text); }
+.note { text-align: center; color: var(--text-3); font-size: 14px; margin-top: 14px; min-height: 1.6em; }
 
-/* Nav */
-nav {
-  position: sticky; top: 0; z-index: 20;
-  backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px);
-  background: rgba(5,5,7,.62); border-bottom: 1px solid var(--line);
-}
-nav .wrap { display: flex; align-items: center; gap: 22px; height: 60px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; letter-spacing: -.01em; }
-.brand img { width: 26px; height: 26px; border-radius: 7px; }
-nav .links { display: flex; gap: 20px; margin-left: auto; font-size: 14px; color: var(--muted); }
-nav .links a { text-decoration: none; }
-nav .links a:hover { color: var(--text); }
-.lang { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; font-size: 12px; font-weight: 600; }
-.lang button { background: none; border: 0; color: var(--faint); padding: 5px 10px; cursor: pointer; font: inherit; }
-.lang button[aria-pressed="true"] { color: var(--text); background: var(--card-hi); }
-@media (max-width: 720px) { nav .links { display: none; } .lang { margin-left: auto; } }
+.intro { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 32px 64px; align-items: end; padding-top: clamp(64px, 9vw, 120px); }
+@media (max-width: 900px) { .intro { grid-template-columns: minmax(0, 1fr); } }
+.intro h1 { font-size: clamp(48px, 7.6vw, 108px); letter-spacing: -.065em; line-height: .9; }
+.intro .lede { font-size: clamp(18px, 1.7vw, 22px); color: var(--text-2); max-width: 34em; }
+.intro .lede strong { color: var(--text); font-weight: 500; }
+.ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+.btn { display: inline-flex; align-items: center; gap: 12px; padding: 15px 22px; border-radius: 14px; text-decoration: none; font: 600 15px/1 var(--body); color: var(--text); background: var(--slab); border: 1px solid var(--edge-hi); transition: border-color .2s, box-shadow .2s; }
+.btn:hover { border-color: var(--text-2); }
+.btn.solid { background: var(--red-deep); border-color: var(--red); color: #fff; }
+.btn.solid:hover { box-shadow: 0 0 0 1px var(--red), 0 12px 40px -10px var(--red-glow); }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.small { font-size: 14px; color: var(--text-3); margin-top: 16px; }
 
-/* Hero */
-header.hero { position: relative; padding: 88px 0 40px; text-align: center; }
-header.hero .wrap { position: relative; z-index: 1; }
-.eyebrow {
-  display: inline-flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 600; letter-spacing: .02em;
-  color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); padding: 6px 14px; border-radius: 999px;
-}
-h1 { font-size: clamp(40px, 7vw, 84px); line-height: 1.02; letter-spacing: -.035em; margin: 22px auto 18px; max-width: 15ch; font-weight: 800; }
-h1 .grad { background: linear-gradient(100deg, #fff 20%, var(--accent) 60%, var(--accent-deep)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.lede { font-size: clamp(17px, 2.2vw, 21px); color: var(--muted); max-width: 640px; margin: 0 auto; }
-.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 34px 0 12px; }
-.btn {
-  display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 650; font-size: 16px;
-  padding: 14px 24px; border-radius: 14px; border: 1px solid var(--line); transition: transform .15s, background .2s, box-shadow .2s;
-}
-.btn:hover { transform: translateY(-1px); }
-.btn.primary { background: #fff; color: #000; border-color: #fff; box-shadow: 0 10px 40px color-mix(in srgb, var(--accent) 35%, transparent); }
-.btn.ghost { background: var(--card); }
-.btn.ghost:hover { background: var(--card-hi); }
-.btn svg { width: 18px; height: 18px; }
-.meta { font-size: 13px; color: var(--faint); }
-.meta a { color: var(--muted); }
+/* ---------- Sections ---------- */
+section { padding: clamp(80px, 10vw, 140px) 0 0; }
+h2 { font-size: clamp(28px, 3.3vw, 42px); line-height: 1.08; max-width: 20ch; }
+.copy { display: grid; gap: 20px; align-content: start; }
+.copy > p { color: var(--text-2); max-width: 36em; font-size: 18px; }
+.copy > p strong { color: var(--text); font-weight: 500; }
+.split { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 40px 72px; align-items: center; }
+@media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
 
-.stage {
-  position: relative; margin: 54px auto 0; max-width: 1040px; border-radius: 28px; overflow: hidden;
-  border: 1px solid var(--line); background: #0d0e11;
-  box-shadow: 0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.03) inset;
-}
-.stage video { width: 100%; height: auto; }
+/* Agents scene */
+.scene { position: relative; aspect-ratio: 1 / .86; }
+.scene canvas { width: 100%; height: 100%; }
+.site-label { position: absolute; left: 0; top: 0; pointer-events: none; text-align: center; white-space: nowrap; font: 500 12px/1.35 var(--display); color: var(--text-2); }
+.site-label b { display: block; color: var(--text); font-weight: 600; font-size: 13px; }
+.site-label.s-needs span { color: var(--red); }
+.site-label.s-done { opacity: .8; }
+.legend { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 14px; }
+.legend li { display: grid; grid-template-columns: 22px 1fr; gap: 14px; color: var(--text-2); }
+.legend li b { color: var(--text); font-weight: 500; }
+.legend svg { width: 22px; height: 22px; margin-top: 2px; }
 
-/* Sections */
-section { padding: 96px 0; position: relative; }
-.kicker { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-h2 { font-size: clamp(30px, 4.4vw, 52px); line-height: 1.06; letter-spacing: -.03em; margin: 12px 0 16px; font-weight: 780; }
-.sub { color: var(--muted); font-size: 18px; max-width: 620px; }
-.split { display: grid; grid-template-columns: 1fr 1.25fr; gap: 56px; align-items: center; }
-.split.flip { grid-template-columns: 1.25fr 1fr; }
-.split.flip > :first-child { order: 2; }
-@media (max-width: 900px) { .split, .split.flip { grid-template-columns: 1fr; gap: 30px; } .split.flip > :first-child { order: 0; } }
-.shot video, .shot img { width: 100%; }
-.shot { border-radius: 20px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.55); background: #0d0e11; }
-ul.ticks { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
-ul.ticks li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; color: var(--muted); }
-ul.ticks li::before {
-  content: ""; width: 18px; height: 18px; margin-top: 3px; border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 20%, transparent)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat;
-}
-ul.ticks b { color: var(--text); font-weight: 600; }
+/* A framed still of the panel, same shape as the hero */
+.frame { position: relative; aspect-ratio: 1396 / 520; overflow: hidden; border-radius: 0 0 3.4% 3.4% / 0 0 9.2% 9.2%; box-shadow: 0 0 0 1px var(--edge); background: #000; }
+.frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; }
+.frame img.on { opacity: 1; }
 
-.island { margin-top: 28px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); max-width: 560px; }
+.facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; max-width: 36em; }
+.facts li { color: var(--text-2); padding-left: 22px; position: relative; }
+.facts li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 8px; background: var(--edge-hi); }
+.facts li b { color: var(--text); font-weight: 500; }
 
-/* Tab gallery */
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 22px; }
-.chip {
-  border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: 14px; font-weight: 600;
-  padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s, border-color .2s;
-}
-.chip:hover { color: var(--text); }
-.chip[aria-selected="true"] { color: #000; background: #fff; border-color: #fff; }
-.gallery { display: grid; grid-template-columns: 1.6fr 1fr; gap: 36px; align-items: center; }
-.gallery p { color: var(--muted); font-size: 17px; }
-.gallery h3 { font-size: 26px; margin: 0 0 8px; letter-spacing: -.02em; }
-@media (max-width: 900px) { .gallery { grid-template-columns: 1fr; } }
-.gallery .shot img { transition: opacity .25s; }
+/* Everything else: a list that drives the preview */
+.tools { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: 40px 72px; align-items: start; margin-top: 48px; }
+@media (max-width: 900px) { .tools { grid-template-columns: minmax(0, 1fr); } .tools .frame { order: -1; } }
+.tool-list { list-style: none; padding: 0; margin: 0; }
+.tool-list button { all: unset; cursor: pointer; display: grid; grid-template-columns: 9.5em 1fr; gap: 16px; width: 100%; padding: 12px 0; border-top: 1px solid var(--edge); color: var(--text-2); font-size: 15px; }
+.tool-list li:last-child button { border-bottom: 1px solid var(--edge); }
+.tool-list button b { font: 600 15px/1.5 var(--display); letter-spacing: -.02em; color: var(--text-2); }
+.tool-list button[aria-pressed="true"] b, .tool-list button:hover b { color: var(--text); }
+.tool-list button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (max-width: 520px) { .tool-list button { grid-template-columns: 1fr; gap: 2px; } }
+.tools .sticky { position: sticky; top: 24px; }
 
-/* Grid of small features */
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 40px; }
-@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
-.tile {
-  padding: 22px; border-radius: 18px; border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
-}
-.tile h4 { margin: 12px 0 6px; font-size: 17px; letter-spacing: -.01em; }
-.tile p { margin: 0; color: var(--muted); font-size: 15px; }
-.icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
-.icon svg { width: 19px; height: 19px; }
+/* Install */
+.steps { margin: 40px 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 22px; max-width: 46em; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 2.2em 1fr; color: var(--text-2); }
+.steps li::before { content: counter(s); font: 600 15px/1.6 var(--display); color: var(--text-3); }
+.steps b { color: var(--text); font-weight: 500; }
+pre { background: var(--slab); border: 1px solid var(--edge); border-radius: 14px; padding: 18px 20px; overflow-x: auto; color: #D8DBE0; margin: 28px 0 0; max-width: 46em; line-height: 1.7; }
+pre .c { color: var(--text-3); }
+code { background: var(--slab-3); padding: .1em .4em; border-radius: 6px; }
+pre code { background: none; padding: 0; }
 
-/* Make it yours */
-.swatches { display: flex; gap: 12px; margin: 26px 0 10px; }
-.swatch {
-  width: 42px; height: 42px; border-radius: 50%; border: 0; cursor: pointer; position: relative;
-  box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset;
-}
-.swatch[aria-pressed="true"]::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #fff; }
-.swatch-label { color: var(--faint); font-size: 14px; }
+dl.qa { margin: 40px 0 0; max-width: 46em; display: grid; gap: 28px; }
+dl.qa dt { font: 600 17px/1.4 var(--display); letter-spacing: -.02em; }
+dl.qa dd { margin: 8px 0 0; color: var(--text-2); }
 
-/* Privacy + install */
-.cards2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 36px; }
-@media (max-width: 760px) { .cards2 { grid-template-columns: 1fr; } }
-ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 30px 0 0; display: grid; gap: 14px; }
-ol.steps li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; padding: 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
-ol.steps li::before { content: counter(s); width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
-ol.steps b { display: block; margin-bottom: 2px; }
-ol.steps span { color: var(--muted); font-size: 15px; }
-code, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 14px; }
-pre { background: #0c0d10; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; color: var(--muted); margin: 10px 0 0; }
-.note { font-size: 14px; color: var(--faint); margin-top: 16px; }
-
-/* Final CTA */
-.final { text-align: center; padding: 110px 0 120px; }
-.final h2 { max-width: 16ch; margin: 12px auto 16px; }
-footer { border-top: 1px solid var(--line); padding: 30px 0 44px; color: var(--faint); font-size: 14px; }
-footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
-footer .right { margin-left: auto; display: flex; gap: 18px; }
-footer a { text-decoration: none; color: var(--muted); }
+.end { padding: clamp(120px, 16vw, 220px) 0 clamp(80px, 10vw, 120px); }
+.end h2 { max-width: 18ch; }
+footer { border-top: 1px solid var(--edge); padding: 26px 0 40px; color: var(--text-3); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 22px; }
+footer a { text-decoration: none; color: var(--text-2); }
 footer a:hover { color: var(--text); }
 
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
-.reveal.in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .panel, .demo.intro-play .panel { transition: none; animation: none; }
+  .notch .hand { animation: none; }
+  .panel img, .frame img { transition: none; }
+}
 </style>
 </head>
 <body>
 
-<nav>
-  <div class="wrap">
-    <a class="brand" href="#top"><img src="media/icon.png" alt="">VoidBar</a>
-    <div class="links">
-      <a href="#overview" data-i18n="nav.features">Features</a>
-      <a href="#limits" data-i18n="nav.limits">AI limits</a>
-      <a href="#install" data-i18n="nav.install">Install</a>
-      <a href="https://github.com/xand0dev/VoidBar">GitHub</a>
-    </div>
-    <div class="lang" role="group" aria-label="Language">
-      <button type="button" data-lang="en" aria-pressed="true">EN</button>
-      <button type="button" data-lang="uk" aria-pressed="false">UA</button>
-    </div>
+<header class="menubar" aria-label="Site">
+  <div class="left">
+    <a class="brand" href="./"><img src="media/icon.png" alt="" width="18" height="18">VoidBar</a>
+    <a class="hide-s" href="#agents">Agents</a>
+    <a class="hide-s" href="#limits">Limits</a>
+    <a class="hide-s" href="#tools">Tools</a>
   </div>
-</nav>
-
-<header class="hero" id="top">
-  <div class="aurora" aria-hidden="true"></div>
-  <div class="wrap">
-    <span class="eyebrow" data-i18n="hero.eyebrow">Free · Open source · Native for macOS</span>
-    <h1><span data-i18n="hero.title1">Your MacBook notch,</span> <span class="grad" data-i18n="hero.title2">finally useful.</span></h1>
-    <p class="lede" data-i18n="hero.lede">VoidBar turns the dead space around the notch into a panel that opens on hover: music, files, clipboard, notes, translation, focus, and your AI coding limits — then gets out of the way.</p>
-    <div class="cta">
-      <a class="btn primary" id="download" href="https://github.com/xand0dev/VoidBar/releases/latest">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.2 5.6c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg>
-        <span data-i18n="hero.download">Download for macOS</span>
-      </a>
-      <a class="btn ghost" href="https://github.com/xand0dev/VoidBar">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>
-        <span data-i18n="hero.github">View the source</span>
-      </a>
-    </div>
-    <p class="meta"><span id="release-line" data-i18n="hero.meta">macOS 15+ · Apple Silicon · Not notarized —</span> <a href="#install" data-i18n="hero.firstLaunch">first-launch steps</a></p>
-
-    <div class="stage reveal">
-      <video id="hero-video" src="media/walkthrough.mp4" poster="media/walkthrough-poster.jpg" muted loop playsinline preload="metadata"
-             aria-label="VoidBar walkthrough: the notch grows into a live island, opens onto the Overview, then a focus timer, translation, and clipboard history."></video>
-    </div>
+  <button class="notch" type="button" aria-controls="panel" aria-expanded="true" data-notch>
+    <svg class="hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11V3.5a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v9.5a6.5 6.5 0 0 1-12 3.4L3.2 14a1.6 1.6 0 0 1 2.7-1.7L8 15"/></svg>
+    <span class="sr">Open the VoidBar panel. One agent needs you, two are working.</span>
+    <span class="count" aria-hidden="true"><b>1</b>2</span>
+  </button>
+  <div class="right">
+    <a class="hide-s" href="#install">Install</a>
+    <a href="https://github.com/xand0dev/VoidBar">GitHub</a>
   </div>
 </header>
 
-<section id="overview">
+<main>
+<div class="demo open intro-play" data-demo>
+  <div class="stage">
+    <div class="panel" id="panel" role="img" aria-label="The VoidBar panel, recorded from the app with demo content">
+      <img data-shot="overview" class="on" src="media/panel/overview.jpg" alt="" width="1396" height="520">
+      <img data-shot="agents" src="media/panel/agents.jpg" alt="" width="1396" height="520" loading="lazy">
+      <img data-shot="journey" src="media/panel/journey.jpg" alt="" width="1396" height="520" loading="lazy">
+      <img data-shot="usage" src="media/panel/usage.jpg" alt="" width="1396" height="520" loading="lazy">
+      <img data-shot="music" src="media/panel/music.jpg" alt="" width="1396" height="520" loading="lazy">
+      <img data-shot="sound" src="media/panel/sound.jpg" alt="" width="1396" height="520" loading="lazy">
+      <img data-shot="shelf" src="media/panel/shelf.jpg" alt="" width="1396" height="520" loading="lazy">
+      <img data-shot="clipboard" src="media/panel/clipboard.jpg" alt="" width="1396" height="520" loading="lazy">
+      <img data-shot="timer" src="media/panel/timer.jpg" alt="" width="1396" height="520" loading="lazy">
+      <img data-shot="translate" src="media/panel/translate.jpg" alt="" width="1396" height="520" loading="lazy">
+    </div>
+  </div>
+  <div class="rail" role="group" aria-label="Show a tab of the panel">
+    <button type="button" data-tab="overview" data-note="The clock is built from cubes and rebuilds itself every minute.">Overview</button>
+    <button type="button" data-tab="agents" data-note="skillforge raised its hand: it is waiting for a permission.">Agents</button>
+    <button type="button" data-tab="journey" data-note="One session: prompts, tool calls, files edited, the last steps.">Session</button>
+    <button type="button" data-tab="usage" data-note="Five-hour and weekly limits for two Claude accounts and Codex.">Limits</button>
+    <button type="button" data-tab="music" data-note="Whatever is playing, from Music, Spotify or the browser.">Music</button>
+    <button type="button" data-tab="sound" data-note="Output, microphone and a volume slider for each app.">Sound</button>
+    <button type="button" data-tab="shelf" data-note="Drop files here, switch apps, drag them out.">Shelf</button>
+    <button type="button" data-tab="clipboard" data-note="The last 40 things you copied. Kept in memory only.">Clipboard</button>
+    <button type="button" data-tab="timer" data-note="A focus timer with a count of today's sessions.">Timer</button>
+    <button type="button" data-tab="translate" data-note="Apple's own translation, on this Mac.">Translate</button>
+  </div>
+  <p class="note" data-caption aria-live="polite"></p>
+</div>
+
+<div class="wrap intro">
+  <h1>VoidBar</h1>
+  <div>
+    <p class="lede">Click the notch on your MacBook and a panel opens. Music, files, clipboard, a timer, and every <strong>Claude Code and Codex</strong> session you have running, with a raised hand when one is waiting for you.</p>
+    <div class="ctas">
+      <a class="btn solid" href="https://github.com/xand0dev/VoidBar/releases/latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn" href="https://github.com/xand0dev/VoidBar">Read the source</a>
+    </div>
+    <p class="small">Free and open source. macOS 15 or later, Apple Silicon. Agents, limits, sound and the cube Overview are newer than the 0.6.0 download: <a href="#install">build from source</a> to get them today.</p>
+  </div>
+</div>
+
+<section id="agents">
   <div class="wrap split">
-    <div class="reveal">
-      <div class="kicker" data-i18n="overview.kicker">Overview</div>
-      <h2 data-i18n="overview.title">Everything you use, at a glance.</h2>
-      <p class="sub" data-i18n="overview.sub">The panel opens onto an Overview built from the tabs you actually keep. No weather if you never check it — just what matters to you.</p>
-      <ul class="ticks">
-        <li><span data-i18n-html="overview.t1"><b>The player takes the big card</b> while something plays; the rest fill a grid.</span></li>
-        <li><span data-i18n-html="overview.t2"><b>Copy in one click</b> — the latest clipboard entries and your snippets.</span></li>
-        <li><span data-i18n-html="overview.t3"><b>Focus timer, latest note, shelf, AI limits</b> — each opens its full tab.</span></li>
-        <li><span data-i18n-html="overview.t4"><b>Your order</b> — switch widgets on and off in Preferences.</span></li>
+    <div class="copy">
+      <h2>Every session is a building</h2>
+      <p>Run agents in five projects and you stop knowing which one is waiting. VoidBar reads a small hook in <strong>Claude Code</strong> and <strong>Codex</strong> and keeps each session in the notch: its project, its current step, how long it has worked.</p>
+      <ul class="legend">
+        <li><svg viewBox="0 -4 22 22" aria-hidden="true"><polygon points="11,0 20,5 11,10 2,5" fill="#C9CDD3"/><polygon points="2,5 11,10 11,20 2,15" fill="#80858C"/><polygon points="20,5 11,10 11,20 20,15" fill="#4A4E55"/></svg><span><b>Working or thinking.</b> Silver cubes are agents doing their job. Nothing to do.</span></li>
+        <li><svg viewBox="0 -4 22 22" aria-hidden="true"><polygon points="11,0 20,5 11,10 2,5" fill="#FF2A2A"/><polygon points="2,5 11,10 11,20 2,15" fill="#8E0A10"/><polygon points="20,5 11,10 11,20 20,15" fill="#5A0609"/></svg><span><b>Needs you.</b> A permission or a question. The session turns red on the Overview, and the closed notch raises a hand.</span></li>
+        <li><svg viewBox="0 -4 22 22" aria-hidden="true"><polygon points="11,0 20,5 11,10 2,5" fill="#3A3D43"/><polygon points="2,5 11,10 11,20 2,15" fill="#232529"/><polygon points="20,5 11,10 11,20 20,15" fill="#17181B"/></svg><span><b>Done.</b> The building goes dark and says when it finished.</span></li>
       </ul>
+      <p>The hook keeps short summaries in a file on your Mac. No file contents, no tool output, secrets masked, nothing sent anywhere.</p>
     </div>
-    <div class="shot reveal"><img src="media/home.jpg" width="1200" height="362" loading="lazy" alt="VoidBar Overview with now playing, clipboard, focus timer, latest note, and snippets"></div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap split flip">
-    <div class="reveal">
-      <div class="kicker" data-i18n="island.kicker">Live island</div>
-      <h2 data-i18n="island.title">The notch comes alive.</h2>
-      <p class="sub" data-i18n="island.sub">While music plays or a focus session runs, the notch grows a wing on each side — the cover or a progress ring on the left, a live equalizer or countdown on the right. Hover, and it pours open.</p>
-      <div class="island"><img src="media/island.jpg" width="1000" height="98" loading="lazy" alt="The folded notch with a timer ring on the left wing and the countdown on the right"></div>
-    </div>
-    <div class="shot reveal"><img src="media/media.jpg" width="1200" height="362" loading="lazy" alt="VoidBar music controls with an original demo cover"></div>
-  </div>
-</section>
-
-<section id="tabs">
-  <div class="wrap">
-    <div class="reveal">
-      <div class="kicker" data-i18n="tabs.kicker">Inside</div>
-      <h2 data-i18n="tabs.title">Thirteen small tools. One hover away.</h2>
-      <p class="sub" data-i18n="tabs.sub">Every tab can be hidden or reordered. Pick one to see it.</p>
-    </div>
-    <div class="chips" role="tablist" id="chips"></div>
-    <div class="gallery reveal">
-      <div class="shot"><img id="gallery-img" src="media/timer.jpg" width="1200" height="362" alt=""></div>
-      <div>
-        <h3 id="gallery-title"></h3>
-        <p id="gallery-text"></p>
-      </div>
+    <div class="scene" aria-hidden="true">
+      <canvas data-agents></canvas>
+      <div data-agent-labels></div>
     </div>
   </div>
 </section>
 
 <section id="limits">
   <div class="wrap split">
-    <div class="reveal">
-      <div class="kicker" data-i18n="limits.kicker">For AI coders</div>
-      <h2 data-i18n="limits.title">Claude Code and Codex limits, in the notch.</h2>
-      <p class="sub" data-i18n="limits.sub">See how much of your five-hour and weekly windows is used, and when each resets. Codex is read from its local logs; Claude from your account, only when you press refresh.</p>
-      <ul class="ticks">
-        <li><span data-i18n-html="limits.t1"><b>Codex</b> works out of the box from its own session logs.</span></li>
-        <li><span data-i18n-html="limits.t2"><b>Claude</b>: press ↻ for the exact numbers <code>/usage</code> shows — never in the background.</span></li>
-        <li><span data-i18n-html="limits.t3"><b>Amber and red</b> only when a limit gets tight.</span></li>
+    <div class="copy">
+      <h2>Limits before they run out</h2>
+      <p>The five-hour and weekly windows of every Claude account on this Mac, and of Codex, with the time each one resets. A bar turns red only when it is nearly spent.</p>
+      <ul class="facts">
+        <li><b>Codex</b> writes its limits to its own logs after each reply. VoidBar reads them.</li>
+        <li><b>Claude Code</b> reports them to its status line, and VoidBar can be that status line.</li>
+        <li>Press <b>↻</b> for the exact numbers <code>/usage</code> shows. Keychain access is asked for only then.</li>
       </ul>
     </div>
-    <div class="shot reveal">
-      <video src="media/usage-tour.mp4" poster="media/usage.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Usage tab with Claude Code and Codex limits updating after a new Codex response"></video>
-    </div>
+    <div class="frame"><img class="on" src="media/panel/usage.jpg" alt="Usage tab: two Claude accounts and Codex with five-hour and weekly limits" width="1396" height="520" loading="lazy"></div>
   </div>
 </section>
 
-<section id="yours">
-  <div class="wrap split flip">
-    <div class="reveal">
-      <div class="kicker" data-i18n="yours.kicker">Make it yours</div>
-      <h2 data-i18n="yours.title">Your colours. Your aurora.</h2>
-      <p class="sub" data-i18n="yours.sub">Pick an accent — six presets or any colour — and let the aurora follow what is on screen, your accent, or turn it off. The panel itself stays black, so it always melts into the notch.</p>
-      <div class="swatches" role="group" aria-label="Accent">
-        <button class="swatch" type="button" data-accent="ocean" aria-pressed="true" style="background:#85a8ff" title="Ocean"></button>
-        <button class="swatch" type="button" data-accent="blood" aria-pressed="false" style="background:#db1221" title="Blood red"></button>
-      </div>
-      <div class="swatch-label" data-i18n="yours.hint">Try it: this page follows your pick too.</div>
-    </div>
-    <div class="shot reveal"><img id="yours-img" src="media/home.jpg" width="1200" height="362" loading="lazy" alt="The Overview in the chosen accent"></div>
-  </div>
-</section>
-
-<section>
+<section id="tools">
   <div class="wrap">
-    <div class="reveal">
-      <div class="kicker" data-i18n="privacy.kicker">Privacy</div>
-      <h2 data-i18n="privacy.title">No account. No analytics. No server.</h2>
-      <p class="sub" data-i18n="privacy.sub">VoidBar is native SwiftUI and AppKit — no Electron. Everything stays on your Mac unless a feature you opened says otherwise.</p>
-    </div>
-    <div class="cards2">
-      <div class="tile reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h4 data-i18n="privacy.c1t">Clipboard stays in memory</h4><p data-i18n="privacy.c1">History lives only while VoidBar runs. Password managers' entries are ignored.</p></div>
-      <div class="tile reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/><circle cx="12" cy="12" r="9"/></svg></div><h4 data-i18n="privacy.c2t">Every request is documented</h4><p data-i18n="privacy.c2">Weather, TickTick, and Spotify artwork are VoidBar's only network calls — each listed in PRIVACY.md.</p></div>
-      <div class="tile reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg></div><h4 data-i18n="privacy.c3t">Translation on device</h4><p data-i18n="privacy.c3">English ↔ Ukrainian through Apple's Translation framework, not a cloud service.</p></div>
-      <div class="tile reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg></div><h4 data-i18n="privacy.c4t">MIT, open source</h4><p data-i18n="privacy.c4">Read every line on GitHub, build it yourself in one command, or verify the release checksum.</p></div>
+    <h2>And the small things</h2>
+    <div class="tools" data-tools>
+      <ul class="tool-list">
+        <li><button type="button" data-tool="music" aria-pressed="true"><b>Music</b><span>Now Playing from Music, Spotify and browsers, with seeking.</span></button></li>
+        <li><button type="button" data-tool="sound"><b>Sound</b><span>Output, microphone, a volume slider per app.</span></button></li>
+        <li><button type="button" data-tool="shelf"><b>Shelf</b><span>Park files, switch apps, drag them out.</span></button></li>
+        <li><button type="button" data-tool="clipboard"><b>Clipboard</b><span>The last 40 copies, in memory only.</span></button></li>
+        <li><button type="button" data-tool="timer"><b>Timer</b><span>5, 10, 25 or 50 minutes of focus.</span></button></li>
+        <li><button type="button" data-tool="translate"><b>Translate</b><span>Apple's Translation, no custom cloud.</span></button></li>
+        <li><button type="button" data-tool="calendar"><b>Calendar</b><span>The next meeting and its join link.</span></button></li>
+        <li><button type="button" data-tool="notes"><b>Notes</b><span>A scratchpad that stays.</span></button></li>
+        <li><button type="button" data-tool="snippets"><b>Snippets</b><span>Text you paste often, searchable.</span></button></li>
+        <li><button type="button" data-tool="weather"><b>Weather</b><span>Now and the next hours, via Open-Meteo.</span></button></li>
+        <li><button type="button" data-tool="tasks"><b>Tasks</b><span>TickTick, from your private calendar link.</span></button></li>
+        <li><button type="button" data-tool="monitor"><b>Monitor</b><span>CPU, memory and network.</span></button></li>
+        <li><button type="button" data-tool="teleprompter"><b>Teleprompter</b><span>Scrolling notes for calls and recordings.</span></button></li>
+      </ul>
+      <div class="sticky">
+        <div class="frame">
+          <img data-shot="music" class="on" src="media/panel/music.jpg" alt="Music tab" width="1396" height="520" loading="lazy">
+          <img data-shot="sound" src="media/panel/sound.jpg" alt="Sound tab" width="1396" height="520" loading="lazy">
+          <img data-shot="shelf" src="media/panel/shelf.jpg" alt="Shelf tab" width="1396" height="520" loading="lazy">
+          <img data-shot="clipboard" src="media/panel/clipboard.jpg" alt="Clipboard tab" width="1396" height="520" loading="lazy">
+          <img data-shot="timer" src="media/panel/timer.jpg" alt="Timer tab" width="1396" height="520" loading="lazy">
+          <img data-shot="translate" src="media/panel/translate.jpg" alt="Translate tab" width="1396" height="520" loading="lazy">
+          <img data-shot="calendar" src="media/panel/calendar.jpg" alt="Calendar tab" width="1396" height="520" loading="lazy">
+          <img data-shot="notes" src="media/panel/notes.jpg" alt="Notes tab" width="1396" height="520" loading="lazy">
+          <img data-shot="snippets" src="media/panel/snippets.jpg" alt="Snippets tab" width="1396" height="520" loading="lazy">
+          <img data-shot="weather" src="media/panel/weather.jpg" alt="Weather tab" width="1396" height="520" loading="lazy">
+          <img data-shot="tasks" src="media/panel/tasks.jpg" alt="Tasks tab" width="1396" height="520" loading="lazy">
+          <img data-shot="monitor" src="media/panel/monitor.jpg" alt="Monitor tab" width="1396" height="520" loading="lazy">
+          <img data-shot="teleprompter" src="media/panel/teleprompter.jpg" alt="Teleprompter tab" width="1396" height="520" loading="lazy">
+        </div>
+        <p class="small">Turn tabs on and off, and reorder them, in Preferences. Native SwiftUI and AppKit, no Electron, no account, no analytics. Every request it makes is listed in <a href="https://github.com/xand0dev/VoidBar/blob/main/PRIVACY.md">PRIVACY.md</a>.</p>
+      </div>
     </div>
   </div>
 </section>
 
 <section id="install">
   <div class="wrap">
-    <div class="reveal">
-      <div class="kicker" data-i18n="install.kicker">Install</div>
-      <h2 data-i18n="install.title">Up and running in a minute.</h2>
-      <p class="sub" data-i18n="install.sub">macOS 15 Sequoia or later on an Apple Silicon Mac.</p>
-    </div>
+    <h2>Install</h2>
     <ol class="steps">
-      <li class="reveal"><div><b data-i18n="install.s1t">Download the disk image</b><span data-i18n-html="install.s1">Get the latest <code>VoidBar-…-arm64.dmg</code> from GitHub Releases.</span></div></li>
-      <li class="reveal"><div><b data-i18n="install.s2t">Drag VoidBar to Applications</b><span data-i18n="install.s2">Then open it. Its icon appears in the menu bar and the panel opens when you hover over the notch.</span></div></li>
-      <li class="reveal"><div><b data-i18n="install.s3t">Allow the first launch</b><span data-i18n-html="install.s3">The build is not notarized yet, so macOS warns once. Choose <b>Done</b> (not Move to Trash), open <b>System Settings → Privacy &amp; Security</b>, and click <b>Open Anyway</b>.</span></div></li>
+      <li><span>Download <code>VoidBar-&lt;version&gt;-arm64.dmg</code> from the <a href="https://github.com/xand0dev/VoidBar/releases/latest">latest release</a>.</span></li>
+      <li><span>Open it and drag <b>VoidBar</b> to Applications.</span></li>
+      <li><span>Open VoidBar. The build is not notarized yet, so macOS warns once: choose <b>Done</b>, then <b>Open Anyway</b> in System Settings, Privacy &amp; Security.</span></li>
     </ol>
-    <p class="note" data-i18n="install.verify">Optional: verify the download against the checksum published with the release.</p>
-    <pre>shasum -a 256 -c VoidBar-*-arm64.dmg.sha256</pre>
-    <p class="note" data-i18n="install.source">Prefer to build it yourself?</p>
-    <pre>git clone https://github.com/xand0dev/VoidBar.git &amp;&amp; cd VoidBar &amp;&amp; ./Scripts/bundle.sh &amp;&amp; open build/VoidBar.app</pre>
+    <pre><code><span class="c"># or build the newest version yourself: Xcode 16+, Swift 6</span>
+git clone https://github.com/xand0dev/VoidBar.git
+cd VoidBar &amp;&amp; ./Scripts/bundle.sh &amp;&amp; open build/VoidBar.app</code></pre>
+
+    <dl class="qa">
+      <div><dt>My Mac has no notch.</dt><dd>The panel opens from the top center of the screen or from the menu bar icon.</dd></div>
+      <div><dt>Intel?</dt><dd>Releases are Apple Silicon only. Building from source on Intel should work but is untested.</dd></div>
+      <div><dt>How do I know the download is the published build?</dt><dd>Each release has a SHA-256 checksum and a build provenance attestation from GitHub Actions.</dd></div>
+      <div><dt>Languages?</dt><dd>English and Ukrainian. Translations are welcome.</dd></div>
+    </dl>
   </div>
 </section>
 
-<section class="final">
-  <div class="aurora" aria-hidden="true" style="top:10%; height:600px; opacity:.35"></div>
-  <div class="wrap" style="position:relative; z-index:1">
-    <div class="kicker" data-i18n="final.kicker">Free and open source</div>
-    <h2 data-i18n="final.title">Give your notch something to do.</h2>
-    <div class="cta">
-      <a class="btn primary" id="download-2" href="https://github.com/xand0dev/VoidBar/releases/latest"><span data-i18n="hero.download">Download for macOS</span></a>
-      <a class="btn ghost" href="https://github.com/xand0dev/VoidBar"><span data-i18n="final.star">Star on GitHub</span></a>
+<section class="end">
+  <div class="wrap">
+    <h2>Put the notch to work</h2>
+    <div class="ctas">
+      <a class="btn solid" href="https://github.com/xand0dev/VoidBar/releases/latest">Download for Mac</a>
+      <a class="btn" href="https://github.com/xand0dev/VoidBar">Star it on GitHub</a>
     </div>
-    <p class="meta" data-i18n="final.note">If VoidBar earns a place in your menu bar, consider starring the repository.</p>
   </div>
 </section>
+</main>
 
 <footer>
   <div class="wrap">
-    <span>VoidBar · MIT License</span>
-    <div class="right">
-      <a href="https://github.com/xand0dev/VoidBar/releases" data-i18n="footer.releases">Releases</a>
-      <a href="https://github.com/xand0dev/VoidBar/blob/main/PRIVACY.md" data-i18n="footer.privacy">Privacy</a>
-      <a href="https://github.com/xand0dev/VoidBar/discussions" data-i18n="footer.discuss">Discussions</a>
-      <a href="https://github.com/xand0dev/VoidBar">GitHub</a>
-    </div>
+    <span>VoidBar is MIT licensed. Made by <a href="https://xand0dev.github.io/">xand0dev</a>.</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/xand0dev/VoidBar/releases">Releases</a>
+      <a href="https://github.com/xand0dev/VoidBar/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/xand0dev/VoidBar/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/xand0dev/VoidBar/discussions">Discussions</a>
+    </nav>
   </div>
 </footer>
 
-<script>
-(() => {
-  const T = {
-    en: {
-      "nav.features": "Features", "nav.limits": "AI limits", "nav.install": "Install",
-      "hero.eyebrow": "Free · Open source · Native for macOS",
-      "hero.title1": "Your MacBook notch,", "hero.title2": "finally useful.",
-      "hero.lede": "VoidBar turns the dead space around the notch into a panel that opens on hover: music, files, clipboard, notes, translation, focus, and your AI coding limits — then gets out of the way.",
-      "hero.download": "Download for macOS", "hero.github": "View the source",
-      "hero.meta": "macOS 15+ · Apple Silicon · Not notarized —", "hero.firstLaunch": "first-launch steps",
-      "overview.kicker": "Overview", "overview.title": "Everything you use, at a glance.",
-      "overview.sub": "The panel opens onto an Overview built from the tabs you actually keep. No weather if you never check it — just what matters to you.",
-      "overview.t1": "<b>The player takes the big card</b> while something plays; the rest fill a grid.",
-      "overview.t2": "<b>Copy in one click</b> — the latest clipboard entries and your snippets.",
-      "overview.t3": "<b>Focus timer, latest note, shelf, AI limits</b> — each opens its full tab.",
-      "overview.t4": "<b>Your order</b> — switch widgets on and off in Preferences.",
-      "island.kicker": "Live island", "island.title": "The notch comes alive.",
-      "island.sub": "While music plays or a focus session runs, the notch grows a wing on each side — the cover or a progress ring on the left, a live equalizer or countdown on the right. Hover, and it pours open.",
-      "tabs.kicker": "Inside", "tabs.title": "Thirteen small tools. One hover away.", "tabs.sub": "Every tab can be hidden or reordered. Pick one to see it.",
-      "limits.kicker": "For AI coders", "limits.title": "Claude Code and Codex limits, in the notch.",
-      "limits.sub": "See how much of your five-hour and weekly windows is used, and when each resets. Codex is read from its local logs; Claude from your account, only when you press refresh.",
-      "limits.t1": "<b>Codex</b> works out of the box from its own session logs.",
-      "limits.t2": "<b>Claude</b>: press ↻ for the exact numbers <code>/usage</code> shows — never in the background.",
-      "limits.t3": "<b>Amber and red</b> only when a limit gets tight.",
-      "yours.kicker": "Make it yours", "yours.title": "Your colours. Your aurora.",
-      "yours.sub": "Pick an accent — six presets or any colour — and let the aurora follow what is on screen, your accent, or turn it off. The panel itself stays black, so it always melts into the notch.",
-      "yours.hint": "Try it: this page follows your pick too.",
-      "privacy.kicker": "Privacy", "privacy.title": "No account. No analytics. No server.",
-      "privacy.sub": "VoidBar is native SwiftUI and AppKit — no Electron. Everything stays on your Mac unless a feature you opened says otherwise.",
-      "privacy.c1t": "Clipboard stays in memory", "privacy.c1": "History lives only while VoidBar runs. Password managers' entries are ignored.",
-      "privacy.c2t": "Every request is documented", "privacy.c2": "Weather, TickTick, and Spotify artwork are VoidBar's only network calls — each listed in PRIVACY.md.",
-      "privacy.c3t": "Translation on device", "privacy.c3": "English ↔ Ukrainian through Apple's Translation framework, not a cloud service.",
-      "privacy.c4t": "MIT, open source", "privacy.c4": "Read every line on GitHub, build it yourself in one command, or verify the release checksum.",
-      "install.kicker": "Install", "install.title": "Up and running in a minute.", "install.sub": "macOS 15 Sequoia or later on an Apple Silicon Mac.",
-      "install.s1t": "Download the disk image", "install.s1": "Get the latest <code>VoidBar-…-arm64.dmg</code> from GitHub Releases.",
-      "install.s2t": "Drag VoidBar to Applications", "install.s2": "Then open it. Its icon appears in the menu bar and the panel opens when you hover over the notch.",
-      "install.s3t": "Allow the first launch", "install.s3": "The build is not notarized yet, so macOS warns once. Choose <b>Done</b> (not Move to Trash), open <b>System Settings → Privacy &amp; Security</b>, and click <b>Open Anyway</b>.",
-      "install.verify": "Optional: verify the download against the checksum published with the release.",
-      "install.source": "Prefer to build it yourself?",
-      "final.kicker": "Free and open source", "final.title": "Give your notch something to do.", "final.star": "Star on GitHub",
-      "final.note": "If VoidBar earns a place in your menu bar, consider starring the repository.",
-      "footer.releases": "Releases", "footer.privacy": "Privacy", "footer.discuss": "Discussions",
-      "release": (v, mb) => `Version ${v} · ${mb} MB · macOS 15+ · Apple Silicon · Not notarized —`
-    },
-    uk: {
-      "nav.features": "Можливості", "nav.limits": "Ліміти ШІ", "nav.install": "Встановлення",
-      "hero.eyebrow": "Безкоштовно · Відкритий код · Нативно для macOS",
-      "hero.title1": "Виріз MacBook,", "hero.title2": "нарешті корисний.",
-      "hero.lede": "VoidBar перетворює мертву зону навколо вирізу на панель, що відкривається наведенням: музика, файли, буфер, нотатки, переклад, фокус і ліміти ваших ШІ-агентів — а потім не заважає.",
-      "hero.download": "Завантажити для macOS", "hero.github": "Вихідний код",
-      "hero.meta": "macOS 15+ · Apple Silicon · Без нотаризації —", "hero.firstLaunch": "як запустити вперше",
-      "overview.kicker": "Огляд", "overview.title": "Усе, чим ви користуєтеся, — одним поглядом.",
-      "overview.sub": "Панель відкривається на «Огляді», зібраному з вкладок, які ви лишили. Жодної погоди, якщо ви її не дивитеся, — лише те, що важливо вам.",
-      "overview.t1": "<b>Плеєр займає велику картку</b>, поки грає музика; решта заповнює сітку.",
-      "overview.t2": "<b>Копіювання одним кліком</b> — останні записи буфера й ваші шаблони.",
-      "overview.t3": "<b>Фокус-таймер, остання нотатка, полиця, ліміти ШІ</b> — кожен відкриває свою вкладку.",
-      "overview.t4": "<b>Ваш порядок</b> — вмикайте й вимикайте віджети в налаштуваннях.",
-      "island.kicker": "Живий острів", "island.title": "Виріз оживає.",
-      "island.sub": "Поки грає музика чи йде фокус-сесія, виріз виростає крилами з обох боків — обкладинка або кільце прогресу ліворуч, живий еквалайзер чи відлік праворуч. Наведіть — і панель виливається.",
-      "tabs.kicker": "Всередині", "tabs.title": "Тринадцять маленьких інструментів. Одне наведення.", "tabs.sub": "Будь-яку вкладку можна сховати або переставити. Оберіть, щоб подивитися.",
-      "limits.kicker": "Для тих, хто кодить з ШІ", "limits.title": "Ліміти Claude Code і Codex — у вирізі.",
-      "limits.sub": "Скільки використано з п'ятигодинного й тижневого вікна та коли кожне скинеться. Codex — з його локальних журналів; Claude — з вашого акаунта, лише коли ви натискаєте оновлення.",
-      "limits.t1": "<b>Codex</b> працює одразу — з його власних журналів сесій.",
-      "limits.t2": "<b>Claude</b>: натисніть ↻, щоб отримати точні числа, як у <code>/usage</code>, — ніколи у фоні.",
-      "limits.t3": "<b>Бурштиновий і червоний</b> — лише коли ліміт на межі.",
-      "yours.kicker": "Під себе", "yours.title": "Ваші кольори. Ваша аврора.",
-      "yours.sub": "Оберіть акцент — шість пресетів або будь-який колір — і нехай аврора підхоплює вміст екрана, ваш акцент або буде вимкнена. Сама панель лишається чорною, тож завжди зливається з вирізом.",
-      "yours.hint": "Спробуйте: сторінка теж змінює колір.",
-      "privacy.kicker": "Приватність", "privacy.title": "Без акаунта. Без аналітики. Без сервера.",
-      "privacy.sub": "VoidBar — нативний SwiftUI та AppKit, без Electron. Усе лишається на вашому Mac, якщо функція, яку ви відкрили, не каже інакше.",
-      "privacy.c1t": "Буфер — лише в пам'яті", "privacy.c1": "Історія існує, поки працює VoidBar. Записи менеджерів паролів ігноруються.",
-      "privacy.c2t": "Кожен запит задокументовано", "privacy.c2": "Погода, TickTick і обкладинки Spotify — єдині мережеві виклики VoidBar, кожен описано в PRIVACY.md.",
-      "privacy.c3t": "Переклад на пристрої", "privacy.c3": "Англійська ↔ українська через Translation framework від Apple, а не хмарний сервіс.",
-      "privacy.c4t": "MIT, відкритий код", "privacy.c4": "Читайте кожен рядок на GitHub, збирайте однією командою або звіряйте контрольну суму релізу.",
-      "install.kicker": "Встановлення", "install.title": "Запуск за хвилину.", "install.sub": "macOS 15 Sequoia або новіша на Mac з Apple Silicon.",
-      "install.s1t": "Завантажте образ", "install.s1": "Візьміть свіжий <code>VoidBar-…-arm64.dmg</code> з GitHub Releases.",
-      "install.s2t": "Перетягніть VoidBar у Програми", "install.s2": "І відкрийте. Іконка з'явиться в меню-барі, а панель відкриватиметься наведенням на виріз.",
-      "install.s3t": "Дозвольте перший запуск", "install.s3": "Збірка ще не нотаризована, тож macOS попередить один раз. Натисніть <b>Готово</b> (не «Перемістити в Смітник»), відкрийте <b>Системні параметри → Приватність і безпека</b> й натисніть <b>Відкрити все одно</b>.",
-      "install.verify": "За бажанням звірте завантажений файл із контрольною сумою з релізу.",
-      "install.source": "Хочете зібрати самі?",
-      "final.kicker": "Безкоштовно й відкрито", "final.title": "Дайте вирізу роботу.", "final.star": "Зірка на GitHub",
-      "final.note": "Якщо VoidBar заслужив місце у вашому меню-барі, поставте репозиторію зірку.",
-      "footer.releases": "Релізи", "footer.privacy": "Приватність", "footer.discuss": "Обговорення",
-      "release": (v, mb) => `Версія ${v} · ${mb} МБ · macOS 15+ · Apple Silicon · Без нотаризації —`
-    }
-  };
-
-  const TABS = [
-    { id: "timer", en: ["Focus timer", "A progress ring with the time inside, four durations, and today's sessions. The island keeps counting when the panel folds."], uk: ["Фокус-таймер", "Кільце прогресу з часом усередині, чотири тривалості й сесії за сьогодні. Острів рахує далі, коли панель згорнута."] },
-    { id: "translate", en: ["Translation", "Type in English, read Ukrainian — or the other way round. Apple's on-device Translation, no cloud."], uk: ["Переклад", "Пишіть англійською — читайте українською, або навпаки. Переклад Apple на пристрої, без хмари."] },
-    { id: "clipboard", en: ["Clipboard", "The last 40 copies with type chips and age. Click to copy again. Kept in memory only."], uk: ["Буфер", "Останні 40 копіювань із мітками типу й віком. Клік — і скопійовано знову. Лише в пам'яті."] },
-    { id: "shelf", en: ["Shelf", "Drop files on the notch, switch apps, and drag them out where they belong."], uk: ["Полиця", "Киньте файли на виріз, перейдіть в іншу програму й перетягніть їх куди треба."] },
-    { id: "notes", en: ["Notes", "A scratchpad that is always one hover away and survives restarts."], uk: ["Нотатки", "Чернетка на відстані одного наведення, що переживає перезапуск."] },
-    { id: "media", en: ["Music", "Now Playing from Apple Music, Spotify, and browsers, with seeking and a soft light in the cover's colour."], uk: ["Музика", "Now Playing з Apple Music, Spotify і браузерів, з перемотуванням і світлом у кольорі обкладинки."] },
-    { id: "calendar", en: ["Calendar", "Your next meeting with a countdown and a one-click Join button for Zoom, Meet, and Teams."], uk: ["Календар", "Наступна зустріч із відліком і кнопкою «Приєднатися» для Zoom, Meet і Teams."] },
-    { id: "weather", en: ["Weather", "Conditions, the day's range, and the next hours — only after you open the tab."], uk: ["Погода", "Умови, діапазон дня й найближчі години — лише після того, як ви відкриєте вкладку."] },
-    { id: "monitor", en: ["Monitor", "CPU, memory, and network in three calm tiles that warm up only under load."], uk: ["Монітор", "Процесор, пам'ять і мережа в трьох спокійних плитках, що «теплішають» лише під навантаженням."] },
-    { id: "usage", en: ["AI limits", "Claude Code and Codex five-hour and weekly windows, with reset times."], uk: ["Ліміти ШІ", "П'ятигодинні й тижневі вікна Claude Code і Codex з часом скидання."] }
-  ];
-
-  const ACCENTS = {
-    ocean: { accent: "#85a8ff", deep: "#6b72fa", img: "media/home.jpg" },
-    blood: { accent: "#e0182a", deep: "#8a0a16", img: "media/home-blood.jpg" }
-  };
-
-  const store = {
-    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch {} }
-  };
-
-  let lang = new URLSearchParams(location.search).get("lang") || store.get("voidbar.lang") ||
-    ((navigator.language || "").toLowerCase().startsWith("uk") ? "uk" : "en");
-  if (!T[lang]) lang = "en";
-  let release = null;
-  let currentTab = "timer";
-
-  function applyLang() {
-    document.documentElement.lang = lang;
-    document.querySelectorAll("[data-i18n]").forEach(el => { const v = T[lang][el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
-    document.querySelectorAll("[data-i18n-html]").forEach(el => { const v = T[lang][el.dataset.i18nHtml]; if (typeof v === "string") el.innerHTML = v; });
-    document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
-    renderChips();
-    showTab(currentTab);
-    if (release) document.getElementById("release-line").textContent = T[lang].release(release.version, release.mb);
-  }
-
-  function renderChips() {
-    const box = document.getElementById("chips");
-    box.innerHTML = "";
-    TABS.forEach(tab => {
-      const b = document.createElement("button");
-      b.className = "chip"; b.type = "button"; b.setAttribute("role", "tab");
-      b.textContent = tab[lang][0];
-      b.setAttribute("aria-selected", String(tab.id === currentTab));
-      b.addEventListener("click", () => showTab(tab.id));
-      box.appendChild(b);
-    });
-  }
-
-  function showTab(id) {
-    currentTab = id;
-    const tab = TABS.find(t => t.id === id);
-    const img = document.getElementById("gallery-img");
-    img.style.opacity = "0";
-    setTimeout(() => { img.src = `media/${id}.jpg`; img.alt = tab[lang][0]; img.style.opacity = "1"; }, 140);
-    document.getElementById("gallery-title").textContent = tab[lang][0];
-    document.getElementById("gallery-text").textContent = tab[lang][1];
-    document.querySelectorAll("#chips .chip").forEach((c, i) => c.setAttribute("aria-selected", String(TABS[i].id === id)));
-  }
-
-  function applyAccent(name) {
-    const a = ACCENTS[name] || ACCENTS.ocean;
-    document.documentElement.style.setProperty("--accent", a.accent);
-    document.documentElement.style.setProperty("--accent-deep", a.deep);
-    document.getElementById("yours-img").src = a.img;
-    document.querySelectorAll(".swatch").forEach(s => s.setAttribute("aria-pressed", String(s.dataset.accent === name)));
-    store.set("voidbar.accent", name);
-  }
-
-  document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang = b.dataset.lang; store.set("voidbar.lang", lang); applyLang(); }));
-  document.querySelectorAll(".swatch").forEach(s => s.addEventListener("click", () => applyAccent(s.dataset.accent)));
-
-  // The download buttons point at the newest disk image when GitHub says what it is.
-  fetch("https://api.github.com/repos/xand0dev/VoidBar/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
-    .then(r => r.ok ? r.json() : null)
-    .then(data => {
-      const dmg = data && (data.assets || []).find(a => a.name.endsWith(".dmg"));
-      if (!dmg) return;
-      ["download", "download-2"].forEach(id => { document.getElementById(id).href = dmg.browser_download_url; });
-      release = { version: data.tag_name.replace(/^v/, ""), mb: (dmg.size / 1048576).toFixed(1) };
-      document.getElementById("release-line").textContent = T[lang].release(release.version, release.mb);
-    })
-    .catch(() => {});
-
-  // Motion: the hero video plays unless reduced motion is asked for.
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const hero = document.getElementById("hero-video");
-  if (!reduce) { hero.autoplay = true; hero.play().catch(() => {}); } else { hero.controls = true; }
-
-  const io = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
-    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-  }, { threshold: 0.12 }) : null;
-  document.querySelectorAll(".reveal").forEach(el => io ? io.observe(el) : el.classList.add("in"));
-
-  applyAccent(store.get("voidbar.accent") || "ocean");
-  applyLang();
-})();
-</script>
+<script src="app.js" defer></script>
 </body>
 </html>

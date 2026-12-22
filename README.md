@@ -1,57 +1,156 @@
+<p align="center">
+  <img src="docs/assets/icon.png" width="96" height="96" alt="VoidBar app icon">
+</p>
+
 <h1 align="center">VoidBar</h1>
 
 <p align="center">
-  <strong>Your MacBook notch, finally useful.</strong><br>
-  A fast, native macOS command shelf that stays invisible until you need it.
+  <strong>A Dynamic Island for your Mac's notch, with a live monitor for your Claude Code and Codex agents.</strong><br>
+  Free, open-source, native macOS app. Click the notch, it opens; move away, it's gone.
 </p>
 
 <p align="center">
+  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Download for macOS" src="https://img.shields.io/badge/Download_for_macOS-E0101A?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://xand0dev.github.io/VoidBar/"><img alt="Website" src="https://img.shields.io/badge/Website-1C1E21?style=for-the-badge&logo=safari&logoColor=white"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xand0dev/VoidBar?color=1C1E21&label=release"></a>
   <a href="https://github.com/xand0dev/VoidBar/actions/workflows/build.yml"><img alt="Build" src="https://github.com/xand0dev/VoidBar/actions/workflows/build.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/xand0dev/VoidBar?color=white"></a>
-  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/xand0dev/VoidBar?color=white"></a>
-  <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-black?logo=apple">
+  <a href="https://github.com/xand0dev/VoidBar/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/xand0dev/VoidBar?color=E0101A&logo=github"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/xand0dev/VoidBar?color=1C1E21"></a>
+  <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-000?logo=apple">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white">
 </p>
 
 <p align="center">
-  <a href="https://github.com/xand0dev/VoidBar/releases/latest"><strong>Download the latest release</strong></a>
-  &nbsp;·&nbsp; free and open source &nbsp;·&nbsp; macOS 15+ &nbsp;·&nbsp; Apple Silicon
-</p>
-
-<p align="center">
-  <a href="https://xand0dev.github.io/VoidBar/">Website</a> ·
+  <a href="#agent-monitor">Agent monitor</a> ·
+  <a href="#everything-inside">Features</a> ·
   <a href="#install">Install</a> ·
-  <a href="#what-lives-inside">Features</a> ·
-  <a href="#build-from-source">Build from source</a> ·
-  <a href="#privacy-without-hand-waving">Privacy</a> ·
+  <a href="#build-from-source">Build</a> ·
+  <a href="#contributing">Contribute</a> ·
   <a href="README.uk.md">Українська</a>
 </p>
 
-![VoidBar walkthrough: the notch grows into a live island, opens onto the Overview, then a focus timer, English-to-Ukrainian translation, and clipboard history](docs/assets/walkthrough.gif)
+<p align="center">
+  <img src="docs/assets/walkthrough.gif" width="860" alt="VoidBar walkthrough: the notch opens onto the Overview, where a clock made of cubes assembles itself, then a focus timer, English-to-Ukrainian translation, and clipboard history">
+</p>
 
-VoidBar turns the unused space around the MacBook notch into a focused set of everyday tools: an Overview of what matters to you, media controls, a temporary file shelf, clipboard history, notes, translation, a focus timer, meetings, weather, and the limits of Claude Code and Codex. It opens on hover, closes when you leave, and never asks you to organize another window.
+**VoidBar** turns the dead space around the MacBook notch into a panel that opens with a click, or on hover if you prefer: an Overview with a clock built from cubes, music and a per-app sound mixer, a file shelf, clipboard history, a focus timer, notes, translation, calendar and weather. It also shows a **live view of every Claude Code and Codex session** you have running, and raises a hand when one of them needs you.
 
-It is a productivity hub, not only a media widget. No Electron, no account, no VoidBar backend: just SwiftUI, AppKit, and macOS.
+No Electron, no account, no analytics, no VoidBar server. Just SwiftUI, AppKit and macOS.
+
+> [!TIP]
+> If VoidBar earns a place on your Mac, **[star the repository](https://github.com/xand0dev/VoidBar/stargazers)**. It is the main way other Mac users find it.
+
+## Why VoidBar
+
+- **The notch becomes a Dynamic Island.** Music, timers and agents show as a live activity around the notch; click to open the full panel.
+- **Built for people who run AI agents.** See which Claude Code or Codex session is working, thinking, done, or waiting for your answer, without alt-tabbing through terminals.
+- **Quiet until it matters.** AMOLED black and graphite; the panel calls for attention only when an agent waits or a limit runs low.
+- **Native and private.** Swift 6, SwiftUI and AppKit, no third-party runtime dependencies. Every network request is listed in [PRIVACY.md](PRIVACY.md).
+
+## Agent monitor
+
+<p align="center">
+  <img src="docs/assets/agents.jpg" width="860" alt="Agents tab: four Claude Code and Codex sessions: working, needs you, thinking, done">
+</p>
+
+Every Claude Code session (terminal or desktop app) and every Codex session gets a small figure with its project name, current step and time at work:
+
+| State | What it means |
+| --- | --- |
+| **Working** | Running a tool, e.g. `Edit · AgentFigure.swift` |
+| **Needs you** ✋ | Waiting on a permission prompt or a question. Its figure raises a hand in the tab, its block turns red on the Overview, and the closed notch shows the hand too |
+| **Thinking** | Working on your prompt |
+| **Done** | Finished, with how long ago |
+
+Open a session to see its journey: prompts, tool calls, files edited, subagents and a log of the latest steps.
+
+<p align="center">
+  <img src="docs/assets/agent-journey.jpg" width="860" alt="One agent session in detail: prompts, tool calls, files edited and recent steps">
+</p>
+
+Closed, the notch keeps a thin live activity: how many agents are at work, and a hand when one waits for you.
+
+<p align="center">
+  <img src="docs/assets/island.jpg" width="560" alt="The collapsed notch showing one agent waiting and two working">
+</p>
+
+<details>
+<summary><strong>Set up the agent hooks</strong></summary>
+
+VoidBar reads a local feed that a small hook script writes. The script keeps only short, redacted summaries (no file contents, no tool output, secrets masked), never blocks the agent, and sends nothing over the network.
+
+1. Copy [`Scripts/hooks/agent-events.py`](Scripts/hooks/agent-events.py) to `~/.claude/hooks/agent-events.py`.
+2. **Claude Code:** in `~/.claude/settings.json`, register it as a command hook for `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `Notification`, `SubagentStart`, `SubagentStop`, `Stop`, `StopFailure` and `SessionEnd`:
+
+   ```json
+   { "hooks": { "PreToolUse": [ { "hooks": [ { "type": "command",
+     "command": "/usr/bin/python3 ~/.claude/hooks/agent-events.py claude-cli" } ] } ] } }
+   ```
+
+   Use `claude-app` instead of `claude-cli` in the Claude desktop app's settings.
+3. **Codex:** add the same events to `~/.codex/hooks.json` with the argument `codex`, then trust the hook once with `/hooks` in Codex. Until then VoidBar still shows Codex sessions from its logs.
+
+The feed lives at `~/Library/Application Support/VoidBar/agents/events.jsonl` and trims itself past 2 MB.
+
+</details>
+
+## Plan limits for Claude Code and Codex
+
+<p align="center">
+  <img src="docs/assets/usage-tour.gif" width="860" alt="Usage tab: Claude and Codex five-hour and weekly limits updating after a response (demo numbers)">
+</p>
+
+Five-hour and weekly windows for every Claude account signed in on this Mac and for Codex, with the time to reset. No network request or sign-in by default:
+
+- **Codex** writes its limits to its own session logs after each response; VoidBar reads the newest from `~/.codex/sessions`.
+- **Claude Code** reports Pro and Max limits to its [status line](https://code.claude.com/docs/en/statusline) command. In the Usage tab choose **Copy setup** and paste the `statusLine` entry into `~/.claude/settings.json`; VoidBar then prints a short line such as `Opus · 5h 24% · 7d 41%` and keeps only the two limit windows.
+- Press **↻** on a Claude card to read the exact numbers `/usage` shows. macOS asks once whether VoidBar may read Claude Code's sign-in from the Keychain; VoidBar asks only when you press the button and never refreshes or changes that sign-in. This uses the endpoint Claude Code itself calls, which is not a documented public API.
+
+## Everything inside
+
+<p align="center">
+  <img src="docs/assets/overview.jpg" width="860" alt="Overview: a red cube clock, agent chips, and Claude and Codex limits">
+</p>
+
+**Overview** is the first thing the panel shows, built from the tabs you use: a clock made of cubes that rebuilds itself every minute, the player, agent chips and limits. Choose and order its widgets in **Preferences → Overview**.
+
+| | |
+| --- | --- |
+| <img src="docs/assets/media.jpg" alt="Music tab"> **Music** — system Now Playing, Apple Music, Spotify and browsers, with artwork and seeking. | <img src="docs/assets/sound.jpg" alt="Sound tab"> **Sound** — output, microphone and a volume slider per app. |
+| <img src="docs/assets/shelf.jpg" alt="Shelf tab"> **Shelf** — park files in the notch, switch apps, drag them out. | <img src="docs/assets/clipboard.jpg" alt="Clipboard tab"> **Clipboard** — the latest 40 texts, links and files, in memory only. |
+| <img src="docs/assets/timer.jpg" alt="Timer tab"> **Focus timer** — 5, 10, 25 and 50-minute sessions with a daily count. | <img src="docs/assets/translate.jpg" alt="Translate tab"> **Translate** — Apple's Translation framework, no custom cloud. |
+| <img src="docs/assets/calendar.jpg" alt="Calendar tab"> **Calendar** — next meetings with safe one-click links for Meet, Zoom, Teams and more. | <img src="docs/assets/weather.jpg" alt="Weather tab"> **Weather** — now, the day's range and the next hours via Open-Meteo. |
+| <img src="docs/assets/notes.jpg" alt="Notes tab"> **Notes** — a persistent scratchpad. | <img src="docs/assets/snippets.jpg" alt="Snippets tab"> **Snippets** — searchable reusable text in a human-editable JSON file. |
+| <img src="docs/assets/tasks.jpg" alt="Tasks tab"> **Tasks** — TickTick tasks from your private iCal subscription. | <img src="docs/assets/monitor.jpg" alt="Monitor tab"> **Monitor** — CPU, memory and network at a glance. |
+
+Also: a **teleprompter**, a **keep-awake** switch in the header, English and Ukrainian localization, launch at login, customizable tab order, and a menu bar entry for Macs without a notch.
 
 ## Install
 
+> [!NOTE]
+> The latest download, 0.6.0, is older than this page. The agent monitor, plan limits, the cube Overview and the sound mixer are in the source now and will ship with the next release. To get them today, [build from source](#build-from-source).
+
 1. Download `VoidBar-<version>-arm64.dmg` from the [latest release](https://github.com/xand0dev/VoidBar/releases/latest).
 2. Open the disk image and drag **VoidBar** to **Applications**.
-3. Open VoidBar from Applications. Its icon appears in the menu bar, and the panel opens when you hover over the notch.
+3. Open VoidBar. Its icon appears in the menu bar, and the panel opens when you click the notch. To open it on hover instead, turn on **Open on hover** in Preferences.
 
-**Requirements:** macOS 15 Sequoia or later on an Apple Silicon Mac. Release builds are arm64 only; Intel Macs can [build from source](#build-from-source), although that configuration is untested. On a Mac without a notch, the panel opens from the top center of the screen or from the menu bar icon.
+**Requirements:** macOS 15 Sequoia or later on Apple Silicon. Intel Macs can [build from source](#build-from-source) (untested). On a Mac without a notch, the panel opens from the top center of the screen or from the menu bar icon.
 
-### First launch: the build is not notarized
+<details>
+<summary><strong>First launch: the build is not notarized</strong></summary>
 
-Releases are ad-hoc signed but not signed with an Apple Developer ID or notarized, so macOS warns that it cannot verify the app. To open it anyway:
+Releases are ad-hoc signed but not signed with an Apple Developer ID or notarized, so macOS warns that it cannot verify the app:
 
-1. Open VoidBar once and choose **Done** in the warning. Do not choose **Move to Trash**.
+1. Open VoidBar once and choose **Done** in the warning (not **Move to Trash**).
 2. Open **System Settings → Privacy & Security**, scroll to **Security**, and choose **Open Anyway** next to the VoidBar message.
 3. Confirm with your password. Later launches open normally.
 
-The same warning can appear once more when VoidBar starts its Now Playing helper, the small component that reads system and browser playback. Choose **Done**; if macOS keeps it blocked, VoidBar falls back to controlling Apple Music and Spotify directly, and every other feature works as usual.
+The same warning can appear once for the Now Playing helper. Choose **Done**; if macOS keeps it blocked, VoidBar falls back to controlling Apple Music and Spotify directly.
 
-To check that your download matches the published build, compare its checksum with the `.sha256` file attached to the release:
+Check that your download matches the published build:
 
 ```bash
 shasum -a 256 -c VoidBar-<version>-arm64.dmg.sha256
@@ -59,67 +158,11 @@ shasum -a 256 -c VoidBar-<version>-arm64.dmg.sha256
 
 Release images are built from the tagged source by [GitHub Actions](.github/workflows/release.yml), which also publishes a build provenance attestation.
 
-## What lives inside
-
-### See everything at once
-
-- **Overview** — the first thing the panel shows, built from the tabs you use: the player takes a large card while something plays, and widgets for your coding agents' limits, the latest clipboard entries and snippets (copied with one click), the focus timer, the latest note, shelf files, tasks, meetings, weather, and system load fill a grid around it. A widget only appears while its tab is on and it has something to show; choose and order them in **Preferences → Overview**. Every widget opens its full tab.
-- **Live island** — while music plays or a timer runs, the notch grows a wing on each side, like a Dynamic Island: the cover or a timer ring on the left, a live equalizer or countdown on the right.
-
-### Move things
-
-- **Media** — system Now Playing, Apple Music, Spotify, and browser sessions with artwork, progress, seeking, and transport controls.
-- **Shelf** — park files in the notch, switch apps, then drag them out where they belong.
-- **Clipboard** — the latest 40 texts, links, and files, kept in memory while VoidBar runs. Copied images and screenshots land on the Shelf instead.
-
-### Keep focus
-
-- **Pomodoro** — 5, 10, 25, and 50 minute sessions with a daily completion count.
-- **Notes** — a persistent scratchpad for thoughts that do not deserve a document yet.
-- **Snippets** — searchable reusable text stored in a human-editable JSON file.
-- **Teleprompter** — scrolling reference text without another window covering your work.
-
-### Stay oriented
-
-- **Calendar** — upcoming meetings and safe one-click links for Meet, Zoom, Teams, and more.
-- **Translation** — Apple's native Translation framework instead of a custom cloud service.
-- **Weather** — current conditions, the day's range, and the next hours through Open-Meteo.
-- **TickTick** — tasks from your private TickTick iCal subscription.
-- **System monitor** — CPU, memory, upload, and download activity at a glance.
-- **Usage** — how much of the five-hour and weekly plan limits of Claude Code and Codex is left, and when each resets. Off by default; turn it on in Preferences. See [Coding agent limits](#coding-agent-limits).
-
-![VoidBar media controller playing a demo track with original cover art](docs/assets/media.png)
-
-## Coding agent limits
-
-![VoidBar Usage tab: Claude Code and Codex plan limits, updating after a new Codex response (demo numbers)](docs/assets/usage-tour.gif)
-
-The Usage tab reads numbers the tools already produce, on this Mac, without any network request or sign-in:
-
-- **Codex** writes its current limits into its own session logs after each response. VoidBar reads the newest one from `~/.codex/sessions`; nothing to set up.
-- **Claude Code** reports Pro and Max limits only to its [status line](https://code.claude.com/docs/en/statusline) command. In the Usage tab, choose **Copy setup** and paste the `statusLine` entry into `~/.claude/settings.json`. VoidBar then acts as that command: it prints a short line such as `Opus · 5h 24% · 7d 41%` for Claude Code, and keeps only the two limit windows in `~/Library/Application Support/VoidBar/claude-code-usage.json`. Claude Code runs status line commands in its terminal interface, so sessions started with the `claude` CLI keep the card current. If you already use a custom status line, keep yours; the Claude Code card simply stays empty.
-
-The status line only reports what the last response *in that terminal session* saw, so an idle session or work in the Claude app leaves those numbers behind. Press **↻** on the Claude Code card to read the exact numbers from your Claude account instead — the ones `/usage` shows. The first time, macOS asks whether VoidBar may read Claude Code's sign-in from the Keychain. VoidBar only asks when you press the button, never in the background, and never refreshes or changes that sign-in; if it has expired, run `claude` once. This uses the endpoint Claude Code itself calls, which is not a documented public API.
-
-Codex numbers update when Codex gets a response. A window whose reset time has passed shows as reset until the next response brings fresh numbers.
-
-## Designed like a Mac app
-
-- Native SwiftUI and AppKit UI with no third-party runtime dependencies.
-- Hover-first interaction with keyboard focus only when a text tool needs it.
-- A panel that feels alive: it pours out of the notch, light runs along its edge, widgets cascade in, and a soft aurora picks up the colours of what is on screen.
-- English and Ukrainian localization.
-- Optional launch at login and a menu bar control.
-- Customizable tab order and visibility.
-- Works on Macs without a physical notch through its menu bar entry point.
-
-### Make it yours
-
-**Preferences → Appearance** sets the look: an accent colour from six presets, including a blood red, or any colour you pick; the aurora in the colours of what is on screen, in your accent only, or off, and how strong it is; and whether opening animations play. Reduce Motion always turns animations off, and the panel itself stays black so it keeps blending into the notch. With a red accent, normal load is shown in white, so red still only means a limit is nearly spent.
+</details>
 
 ## Build from source
 
-You need macOS 15 Sequoia or later and Xcode 16+ with a Swift 6 toolchain.
+You need macOS 15 or later and Xcode 16+ with a Swift 6 toolchain.
 
 ```bash
 git clone https://github.com/xand0dev/VoidBar.git
@@ -128,64 +171,59 @@ cd VoidBar
 open build/VoidBar.app
 ```
 
-The build script compiles the Swift package and media helper, assembles `VoidBar.app`, copies the icon and localizations, and applies an ad-hoc signature. A local build runs without the Gatekeeper steps above because it was never downloaded.
-
-To produce the same verified, drag-to-Applications disk image and checksum that a release ships:
-
-```bash
-./Scripts/dmg.sh
-```
-
-### Run the checks
+Run the checks, or build the same verified disk image a release ships:
 
 ```bash
 swift test
 ./Scripts/dmg.sh
 ```
 
-The same tests, bundle build, and disk-image verification run on macOS 15 for every pull request. README media is re-recorded from the real panel with invented demo content by `./Scripts/capture-demo.sh`.
+README and website media are recorded from the real panel with invented demo content: `./Scripts/capture-demo.sh` and `./Scripts/capture-site-media.sh`.
 
 <details>
 <summary><strong>Repository map</strong></summary>
 
 ```text
-Sources/VoidBar/App       app lifecycle, status item, preferences
+Sources/VoidBar/App       app lifecycle, status item, preferences, demo capture
 Sources/VoidBar/Notch     panel geometry, hover tracking, window lifecycle
 Sources/VoidBar/Model     shared state and tab configuration
-Sources/VoidBar/Services  media, storage, calendar, network-backed features
+Sources/VoidBar/Services  media, storage, agents, limits, network-backed features
 Sources/VoidBar/UI        SwiftUI panes and visual components
 Sources/VoidBarMediaHelper
                          system Now Playing bridge
 Resources                icon and en/uk localizations
 Tests/VoidBarTests        unit and regression tests
+site                      the website (GitHub Pages)
 ```
 
 </details>
 
-## Privacy, without hand-waving
+## Privacy
 
-VoidBar has no analytics, advertising, accounts, or project-operated server. That does **not** mean every feature is offline:
+VoidBar has no analytics, advertising, accounts or project-operated server. Some features do talk to the network: Weather (`ipapi.co`, then Open-Meteo), TickTick (your private iCal URL), Spotify artwork from allow-listed CDN hosts, and Apple's Translation language assets. Clipboard history stays in memory; notes, snippets and settings stay on disk. The full map of network requests, storage and permissions is in [PRIVACY.md](PRIVACY.md).
 
-- opening Weather sends a normal HTTPS request to `ipapi.co`, then coordinates to Open-Meteo;
-- TickTick fetches the private iCal URL you configure;
-- Spotify artwork can load from allow-listed Spotify CDN hosts;
-- macOS may download Translation language assets from Apple.
+## Contributing
 
-Clipboard history stays in process memory. Notes, snippets, settings, and the optional TickTick URL are stored locally. Copied images can be saved to `~/Pictures/VoidBar`, and that behavior can be disabled.
+VoidBar is small, native and readable — a good first Swift/macOS project to contribute to.
 
-The complete network, storage, and permission map is in [PRIVACY.md](PRIVACY.md). Security reports belong in [GitHub Security Advisories](https://github.com/xand0dev/VoidBar/security/advisories/new), not public issues.
+- 🐛 **Found a bug?** [Open an issue](https://github.com/xand0dev/VoidBar/issues/new/choose) with your macOS version and Mac model.
+- 💡 **Have an idea?** Start in [Discussions](https://github.com/xand0dev/VoidBar/discussions) before a large change.
+- 🌍 **Speak another language?** Localizations live in `Resources/<lang>.lproj/Localizable.strings`; English and Ukrainian are the templates.
+- 🧪 **Like tests?** `swift test` runs in seconds; regression tests for hover, geometry and parsing are always welcome.
 
-## Make it better
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Also: [Changelog](CHANGELOG.md) · [Support](SUPPORT.md) · [Security policy](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md). Security reports go to [GitHub Security Advisories](https://github.com/xand0dev/VoidBar/security/advisories/new), not public issues.
 
-Good bug reports, focused pull requests, tests, localization improvements, and sharp product ideas are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before starting a large change and use [GitHub Discussions](https://github.com/xand0dev/VoidBar/discussions) for early ideas.
+## Star history
 
-- [Changelog](CHANGELOG.md)
-- [Support](SUPPORT.md)
-- [Security policy](SECURITY.md)
-- [Code of Conduct](CODE_OF_CONDUCT.md)
+<a href="https://star-history.com/#xand0dev/VoidBar&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=xand0dev/VoidBar&type=Date&theme=dark">
+    <img alt="Star history of VoidBar" src="https://api.star-history.com/svg?repos=xand0dev/VoidBar&type=Date" width="600">
+  </picture>
+</a>
 
-If VoidBar earns a place in your menu bar, consider starring the repository.
+If VoidBar is useful to you, a ⭐ helps more than you'd think.
 
 ## License
 
-VoidBar is open source under the [MIT License](LICENSE).
+[MIT](LICENSE) © xand0dev
