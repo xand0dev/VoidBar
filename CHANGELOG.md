@@ -4,9 +4,38 @@ All notable changes to VoidBar are documented in this file. Versions before 0.6.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
+T3 Code in the notch, a New Year look, and a pass over every tab.
+
 ### Added
 
+- T3 Code: connect it in Preferences and its threads join the Agents tab. Allow or deny requests, answer questions, send the next message, stop a turn, or open the thread in T3 Code, all from the notch. A thread and the Claude Code or Codex session under it show as one agent.
 - A New Year look, from 15 December to 14 January: cubes of snow behind the panel, a string of lights along its edge, and, when there is room beside the agents, the days left until the new year in the Overview. In the last hour of the year the clock counts down, and at midnight it shows the new year with fireworks. Switch it off in Preferences, under Appearance.
+- TickTick is connected in Preferences: paste its private calendar link there and the tasks appear. There was no place to enter the link before.
+- The teleprompter pauses and goes on from the same line, stops at the end of the text, and remembers its speed.
+- The permission dialogs macOS shows for VoidBar are in Ukrainian on a Ukrainian system.
+
+### Changed
+
+- The closed notch uses far less power while an agent works or music plays: its animated symbols are drawn by the system instead of by VoidBar on every frame.
+- Limits read the same everywhere: the Overview, the five hours, and the week all show what is left.
+- The clock and meeting times follow the 12- or 24-hour setting of the Mac, and the weather its temperature unit.
+- The weather is refreshed only when it is older than half an hour.
+- Opening VoidBar again while it runs shows Preferences.
+
+### Fixed
+
+- Snippets saved without a name were lost, along with the rest of the list, the next time VoidBar started. A notes or snippets file that cannot be read is now kept as a copy next to the new one.
+- VoidBar's memory grew for as long as a symbol in the closed notch was moving.
+- The focus timer keeps the right time through sleep and a busy Mac, and shows its end in the app's language.
+- Each meeting of a repeating series shows on its own, and TickTick tasks with long titles, time zones, or priorities are read correctly.
+- Password managers that mark a copy as private in any of the usual ways stay out of the clipboard history.
+- Files on a disk that is not connected come back to the shelf with the disk.
+- Connecting or removing a display no longer resets the timer, the clipboard history, or the open tab.
+- A new track starts at its own position, not at the last one's.
+- Network speed no longer jumps when a counter starts over, and VPN traffic is not counted twice.
+- Long reset times and Preferences notes are no longer cut or misaligned.
 
 ## [0.8.1] - 2026-12-22
 
@@ -114,7 +143,8 @@ The first public release: a downloadable, checksummed disk image built from sour
 - Copied-image handoff to the shelf through the macOS pasteboard.
 - English and Russian localization (Ukrainian replaced Russian in a later development version).
 
-[Unreleased]: https://github.com/xand0dev/VoidBar/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/xand0dev/VoidBar/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/xand0dev/VoidBar/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/xand0dev/VoidBar/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/xand0dev/VoidBar/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/xand0dev/VoidBar/compare/v0.6.0...v0.7.0

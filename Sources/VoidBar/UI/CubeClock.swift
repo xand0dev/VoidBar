@@ -129,7 +129,7 @@ struct CubeClock: View {
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.35))
                 .padding(.horizontal, 6)
-                CubeField(text: Self.text(face, hour: parts.hour ?? 0, minute: parts.minute ?? 0),
+                CubeField(text: Self.text(face, hour: Self.shown(parts.hour ?? 0), minute: parts.minute ?? 0),
                           cell: large ? 15 : 9, slots: large,
                           colonLit: (parts.second ?? 0) % 2 == 0,
                           everySecond: { if case .countdown = face { return true } else { return false } }())
@@ -138,6 +138,15 @@ struct CubeClock: View {
         }
         .accessibilityElement(children: .combine)
     }
+
+    /// 15 as 3 on a Mac set to a 12-hour clock.
+    static func shown(_ hour: Int, twelveHour: Bool = usesTwelveHours) -> Int {
+        guard twelveHour else { return hour }
+        return hour % 12 == 0 ? 12 : hour % 12
+    }
+
+    private static let usesTwelveHours =
+        DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current)?.contains("a") ?? false
 
     static func text(_ face: Season.Clock, hour: Int, minute: Int) -> String {
         switch face {
@@ -149,6 +158,7 @@ struct CubeClock: View {
 
     private static let day: DateFormatter = {
         let f = DateFormatter()
+        f.locale = Locale(identifier: appLanguage)
         f.setLocalizedDateFormatFromTemplate("EEE d MMM")
         return f
     }()
@@ -255,7 +265,7 @@ struct CubeField: View {
         var colon = Set<Int>()
         var x = 0
         for character in text {
-            let glyph = DotText.glyph(character)
+            let glyph = DotMatrix.glyph(character)
             let width = glyph.first?.count ?? 0
             for (row, line) in glyph.enumerated() {
                 for (column, on) in line.enumerated() where on { lit.insert(row * 100 + x + column) }

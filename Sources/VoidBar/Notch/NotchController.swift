@@ -14,10 +14,6 @@ final class NotchController {
     /// close outdates the one still in flight.
     private var openGeneration = 0
     
-    var tabManager: TabManager? {
-        viewModel?.tabManager
-    }
-
     func install() {
         build()
         NotificationCenter.default.addObserver(
@@ -58,6 +54,11 @@ final class NotchController {
         }
     }
 
+    func showPreferences() {
+        guard let viewModel else { return }
+        SettingsWindowController.shared.show(viewModel)
+    }
+
     /// The screenshots folder can be emptied from the menu bar; the shelf has
     /// to notice its files are gone without waiting for a relaunch.
     func reloadShelf() {
@@ -77,7 +78,7 @@ final class NotchController {
     }
 
     private func screenParametersChanged() {
-        let fresh = NotchGeometry.current()
+        guard let fresh = NotchGeometry.current() else { return }
         guard let current = viewModel?.geometry, current.matches(fresh) else {
             rebuild()
             return
@@ -101,25 +102,33 @@ final class NotchController {
 
     // MARK: - Construction
 
+    /// A new panel for a new display. The view model stays: plugging in a
+    /// monitor must not empty the clipboard history or stop a timer.
     private func rebuild() {
-        let previousTab = viewModel?.tab
         pointer.stop()
-        viewModel?.stop()
+        openGeneration += 1
         closeActiveRectWork?.cancel()
+        if let viewModel {
+            viewModel.isDropTargeted = false
+            viewModel.wantsKeyboard = false
+            viewModel.isOpen = false
+            viewModel.media.setActive(false)
+            viewModel.calendar.setActive(false)
+        }
         cancellables.removeAll()
         panel?.acceptsKeyboard = false
         panel?.orderOut(nil)
         panel?.contentView = nil
         panel = nil
         rootView = nil
-        viewModel = nil
         build()
-        if let previousTab { viewModel?.tab = previousTab }
     }
 
     private func build() {
-        let geometry = NotchGeometry.current()
-        let vm = NotchViewModel(geometry: geometry)
+        guard let geometry = NotchGeometry.current() else { return }
+        let isFirst = viewModel == nil
+        let vm = viewModel ?? NotchViewModel(geometry: geometry)
+        vm.geometry = geometry
         viewModel = vm
 
         let panel = NotchPanel(contentRect: geometry.windowFrame)
@@ -208,7 +217,7 @@ final class NotchController {
             }
             .store(in: &cancellables)
 
-        vm.start()
+        if isFirst { vm.start() }
 
         // A rebuilt panel starts closed. If the pointer is already sitting on
         // it, reopen at once instead of waiting for a trip back to the notch.

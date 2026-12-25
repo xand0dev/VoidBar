@@ -2,9 +2,8 @@ import SwiftUI
 
 /// Everything at a glance, built from the tabs you actually use.
 ///
-/// In the idiom of Nothing OS: a black panel of LEDs. A dot-matrix clock,
-/// the record as a monochrome disc ringed with dots, the plan limits as rows
-/// of lit dots, and the running agents as white pills along the bottom.
+/// Built from cubes: the clock in red, the record, the plan limits as rows of
+/// cubes, and the running agents as graphite keys along the bottom.
 ///
 /// A widget appears only while its tab is switched on, it is switched on in
 /// Preferences, and it has something to show — so the Overview of someone who
@@ -28,8 +27,6 @@ struct HomePane: View {
     var body: some View {
         let plan = plan
         let shown = Set([plan.hero].compactMap { $0 } + plan.tiles)
-        // Nothing OS: a panel of LEDs. The record, the dot-matrix clock and
-        // the limits as rows of dots; the agents as white pills below.
         let playing = shown.contains(.nowPlaying) && vm.media.track != nil
         VStack(spacing: 10) {
             HStack(alignment: .center, spacing: 16) {
@@ -69,19 +66,19 @@ struct HomePane: View {
     }
 
     /// The days left until the new year, while the New Year look is on.
-    private var newYearChip: DeckChip.Model? {
+    private var newYearChip: OverviewChip? {
         guard appearance.isFestive, let left = Season.daysLeft(Season.now()) else { return nil }
-        return DeckChip.Model(id: "newYear", symbol: "snowflake", text: localized("%1$@ in %2$d d", String(left.year), left.days)) {
+        return OverviewChip(id: "newYear", symbol: "snowflake", text: localized("%1$@ in %2$d d", String(left.year), left.days)) {
             if tabs.activeTabs.contains(.calendar) { vm.select(.calendar) }
         }
     }
 
     /// One line for a widget on the horizon, or nil when it has nothing.
-    private func chip(_ widget: OverviewWidget) -> DeckChip.Model? {
+    private func chip(_ widget: OverviewWidget) -> OverviewChip? {
         let open = { vm.select(widget.tab) }
-        func make(_ text: String?) -> DeckChip.Model? {
+        func make(_ text: String?) -> OverviewChip? {
             guard let text, !text.isEmpty else { return nil }
-            return DeckChip.Model(id: widget.id, symbol: widget.symbol, text: text, open: open)
+            return OverviewChip(id: widget.id, symbol: widget.symbol, text: text, open: open)
         }
         switch widget {
         case .clipboard: return make(vm.clipboard.items.first?.preview.replacingOccurrences(of: "\n", with: " "))

@@ -6,8 +6,10 @@ struct TeleprompterPane: View {
     
     // For auto-scrolling
     @State private var offset: CGFloat = 0
+    /// How far the text can travel before its last line passes the middle.
+    @State private var length: CGFloat = 0
     @State private var timer: Timer?
-    
+
     var body: some View {
         VStack(spacing: 8) {
             ZStack(alignment: .top) {
@@ -21,6 +23,13 @@ struct TeleprompterPane: View {
                                 .multilineTextAlignment(.center)
                                 .lineSpacing(4)
                                 .padding(.horizontal, 20)
+                                .background(
+                                    GeometryReader { text in
+                                        Color.clear
+                                            .onAppear { length = text.size.height }
+                                            .onChange(of: text.size.height) { _, height in length = height }
+                                    }
+                                )
                                 .padding(.vertical, geo.size.height / 2)
                                 .offset(y: -offset)
                                 .frame(maxWidth: .infinity)
@@ -50,6 +59,17 @@ struct TeleprompterPane: View {
                         .tint(Theme.accent)
                         .background(Color.clear)
                         .focused($isFocused)
+                        .overlay(alignment: .topLeading) {
+                            if store.text.isEmpty {
+                                Text(localized("Paste your script here…"))
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(Theme.tertiary)
+                                    .padding(.leading, 5)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                        // A changed script is read from its first line.
+                        .onChange(of: store.text) { _, _ in offset = 0 }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -77,6 +97,10 @@ struct TeleprompterPane: View {
                 .font(.system(size: 10))
                 .foregroundStyle(Theme.tertiary)
             Spacer()
+            if !store.isPlaying, offset > 0 {
+                Button(localized("From the start")) { offset = 0 }
+                    .buttonStyle(PillButtonStyle())
+            }
             Button {
                 togglePlay()
             } label: {
@@ -86,6 +110,7 @@ struct TeleprompterPane: View {
                 )
             }
             .buttonStyle(PillButtonStyle(prominent: !store.isPlaying))
+            .disabled(store.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         .frame(height: 24)
     }
@@ -94,7 +119,6 @@ struct TeleprompterPane: View {
         store.isPlaying.toggle()
         if store.isPlaying {
             isFocused = false
-            offset = 0 // Reset scroll
             startTimer()
         } else {
             stopTimer()
@@ -103,12 +127,18 @@ struct TeleprompterPane: View {
     
     private func startTimer() {
         timer?.invalidate()
-        // 60 fps
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { _ in
+        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { _ in
             MainActor.assumeIsolated {
                 offset += store.speed
+                if length > 0, offset >= length {
+                    // Read to the end: ready to go again from the top.
+                    stopTimer()
+                    offset = 0
+                }
             }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
     
     private func stopTimer() {

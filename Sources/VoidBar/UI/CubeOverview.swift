@@ -4,9 +4,18 @@ import SwiftUI
 // limits, the record and the agents stand in graphite and turn red only when
 // they need you — a limit nearly spent, an agent waiting for an answer.
 
+/// One line of the day on the Overview: a symbol and its text, opening its tab.
+struct OverviewChip: Identifiable {
+    let id: String
+    let symbol: String
+    let text: String
+    let open: () -> Void
+}
+
 // MARK: - Limits
 
-/// Each plan's five-hour use as a row of cubes, the figure beside it.
+/// What is left of each plan's five hours as a row of cubes, the figure
+/// beside it: the same number the Usage tab shows.
 struct CubeLimits: View {
     @ObservedObject var usage: AgentUsageStore
     let open: () -> Void
@@ -29,7 +38,7 @@ struct CubeLimits: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(localized("5-hour limits"))
+                Text(localized("5 hours, left"))
                 Spacer()
                 Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold))
             }
@@ -42,21 +51,21 @@ struct CubeLimits: View {
         .frame(width: 186)
         .contentShape(Rectangle())
         .onTapGesture(perform: open)
-        .help(localized("5-hour limits"))
+        .help(localized("5 hours, left"))
     }
 
     private func row(_ name: String, _ percent: Double?) -> some View {
-        let used = Int((percent ?? 0).rounded())
-        let hot = used >= 80
+        let left = Int(max(0, 100 - (percent ?? 0)).rounded())
+        let hot = percent != nil && left <= 20
         return HStack(spacing: 8) {
             Text(verbatim: name)
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(.white.opacity(hot ? 0.85 : 0.55))
                 .lineLimit(1)
                 .frame(width: 44, alignment: .leading)
-            CubeBar(fraction: Double(used) / 100, cells: 12, cell: 7, tone: hot ? .red : .graphite, alarm: hot)
+            CubeBar(fraction: percent == nil ? 0 : Double(left) / 100, cells: 10, cell: 7, tone: hot ? .red : .graphite, alarm: hot)
             Spacer(minLength: 0)
-            Text(percent == nil ? "—" : "\(used)%")
+            Text(percent == nil ? "—" : "\(left)%")
                 .font(.system(size: 15, weight: .bold, design: .monospaced))
                 .foregroundStyle(hot ? Cubes.top : .white.opacity(0.7))
                 .contentTransition(.numericText())
@@ -147,7 +156,7 @@ private struct CubeKeyStyle: ButtonStyle {
 /// for you, dim once it is done — then the day's other lines.
 struct CubeActivities: View {
     @ObservedObject var agents: AgentActivityStore
-    let chips: [DeckChip.Model]
+    let chips: [OverviewChip]
     let openAgents: () -> Void
 
     var body: some View {

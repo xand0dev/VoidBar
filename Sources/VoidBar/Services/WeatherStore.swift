@@ -18,28 +18,39 @@ struct WeatherData {
 @MainActor
 final class WeatherStore: ObservableObject {
     @Published var weather: WeatherData?
+    /// Shown only while there is no forecast at all: an older one beats none.
     @Published var error: String?
 
     private var timer: Timer?
+    private var isLoading = false
+    private var updatedAt: Date?
+    /// The place rarely changes, and the service that names it limits how
+    /// often it can be asked.
+    private var place: (value: Place, at: Date)?
     #if DEBUG
     /// Set by `showDemo`: no location or forecast request is made.
     fileprivate(set) var showsDemo = false
     #endif
 
+    private static let interval: TimeInterval = 30 * 60
+    private static let placeLifetime: TimeInterval = 6 * 3600
+
+    /// Called on every visit to the tab; asks the network only when the
+    /// forecast is missing or old.
     func start() {
         #if DEBUG
         if showsDemo { return }
         #endif
-        stop()
-        // Poll every 30 minutes
-        timer = Timer.scheduledTimer(withTimeInterval: 1800, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                await self?.fetchWeather()
+        if timer == nil {
+            let timer = Timer(timeInterval: Self.interval, repeats: true) { [weak self] _ in
+                Task { @MainActor in await self?.fetchWeather() }
             }
+            timer.tolerance = 60
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
         }
-        Task {
-            await fetchWeather()
-        }
+        if let updatedAt, Date().timeIntervalSince(updatedAt) < Self.interval { return }
+        Task { await fetchWeather() }
     }
 
     func stop() {
@@ -47,68 +58,94 @@ final class WeatherStore: ObservableObject {
         timer = nil
     }
 
+    struct Place: Decodable {
+        let latitude: Double
+        let longitude: Double
+        let city: String?
+    }
+
     private func fetchWeather() async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
         do {
-            // Get location via IP
-            guard let locationUrl = URL(string: "https://ipapi.co/json/") else { return }
-            let (locationData, _) = try await URLSession.shared.data(from: locationUrl)
-            
-            struct IPResponse: Decodable {
-                let latitude: Double
-                let longitude: Double
-                let city: String
-            }
-            let ipResponse = try JSONDecoder().decode(IPResponse.self, from: locationData)
-            
-            // Get weather from Open-Meteo
-            let weatherUrlString = "https://api.open-meteo.com/v1/forecast?latitude=\(ipResponse.latitude)&longitude=\(ipResponse.longitude)&current_weather=true&hourly=temperature_2m,weathercode&timezone=auto"
-            guard let weatherUrl = URL(string: weatherUrlString) else { return }
-            
-            let (weatherJsonData, _) = try await URLSession.shared.data(from: weatherUrl)
-            
-            struct MeteoResponse: Decodable {
-                struct CurrentWeather: Decodable {
-                    let temperature: Double
-                    let weathercode: Int
-                }
-                struct HourlyData: Decodable {
-                    let time: [String]
-                    let temperature_2m: [Double]
-                    let weathercode: [Int]
-                }
-                let current_weather: CurrentWeather
-                let hourly: HourlyData?
-            }
-            let meteoResponse = try JSONDecoder().decode(MeteoResponse.self, from: weatherJsonData)
-            
-            var hourlyForecast: [HourlyWeather] = []
-            if let hourly = meteoResponse.hourly {
-                let formatter = ISO8601DateFormatter()
-                formatter.formatOptions = [.withInternetDateTime, .withDashSeparatorInDate, .withColonSeparatorInTime, .withColonSeparatorInTimeZone]
-                // Open-Meteo timezone=auto returns format like "2023-08-07T12:00" without Z.
-                // We will use a simpler formatter.
-                let simpleFormatter = DateFormatter()
-                simpleFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
-                
-                let now = Date()
-                for i in 0..<min(hourly.time.count, hourly.temperature_2m.count, hourly.weathercode.count) {
-                    if let date = simpleFormatter.date(from: hourly.time[i]), date >= now.addingTimeInterval(-3600) {
-                        hourlyForecast.append(HourlyWeather(time: date, temperature: hourly.temperature_2m[i], condition: hourly.weathercode[i]))
-                        if hourlyForecast.count >= 24 { break } // Only next 24 hours
-                    }
-                }
-            }
-            
-            self.weather = WeatherData(
-                temperature: meteoResponse.current_weather.temperature,
-                condition: meteoResponse.current_weather.weathercode,
-                locationName: ipResponse.city,
-                hourly: hourlyForecast
-            )
-            self.error = nil
+            let place = try await currentPlace()
+            let fahrenheit = UnitTemperature(forLocale: .current) == .fahrenheit
+            guard let url = Self.forecastURL(for: place, fahrenheit: fahrenheit) else { throw URLError(.badURL) }
+            weather = try Self.forecast(from: await Self.load(url), city: place.city, now: Date())
+            updatedAt = Date()
+            error = nil
         } catch {
-            self.error = error.localizedDescription
+            self.error = weather == nil ? error.localizedDescription : nil
         }
+    }
+
+    private func currentPlace() async throws -> Place {
+        if let place, Date().timeIntervalSince(place.at) < Self.placeLifetime { return place.value }
+        guard let url = URL(string: "https://ipapi.co/json/") else { throw URLError(.badURL) }
+        do {
+            let found = try JSONDecoder().decode(Place.self, from: await Self.load(url))
+            place = (found, Date())
+            return found
+        } catch {
+            // The last known place is still the best guess.
+            if let place { return place.value }
+            throw error is DecodingError ? URLError(.cannotParseResponse) : error
+        }
+    }
+
+    private static func load(_ url: URL) async throws -> Data {
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        return data
+    }
+
+    nonisolated static func forecastURL(for place: Place, fahrenheit: Bool) -> URL? {
+        var parts = URLComponents(string: "https://api.open-meteo.com/v1/forecast")
+        parts?.queryItems = [
+            URLQueryItem(name: "latitude", value: String(place.latitude)),
+            URLQueryItem(name: "longitude", value: String(place.longitude)),
+            URLQueryItem(name: "current_weather", value: "true"),
+            URLQueryItem(name: "hourly", value: "temperature_2m,weathercode"),
+            URLQueryItem(name: "forecast_days", value: "2"),
+            URLQueryItem(name: "timezone", value: "auto"),
+            // Plain instants, so neither the Mac's time zone nor its calendar
+            // can shift the hours.
+            URLQueryItem(name: "timeformat", value: "unixtime"),
+        ] + (fahrenheit ? [URLQueryItem(name: "temperature_unit", value: "fahrenheit")] : [])
+        return parts?.url
+    }
+
+    nonisolated static func forecast(from data: Data, city: String?, now: Date) throws -> WeatherData {
+        struct Response: Decodable {
+            struct Current: Decodable {
+                let temperature: Double
+                let weathercode: Int
+            }
+            struct Hourly: Decodable {
+                let time: [Double]
+                let temperature_2m: [Double?]
+                let weathercode: [Int?]
+            }
+            let current_weather: Current
+            let hourly: Hourly?
+        }
+        let response = try JSONDecoder().decode(Response.self, from: data)
+        var hours: [HourlyWeather] = []
+        if let hourly = response.hourly {
+            for (time, (temperature, code)) in zip(hourly.time, zip(hourly.temperature_2m, hourly.weathercode)) {
+                let date = Date(timeIntervalSince1970: time)
+                guard date > now.addingTimeInterval(-3600), let temperature, let code else { continue }
+                hours.append(HourlyWeather(time: date, temperature: temperature, condition: code))
+                if hours.count == 24 { break }
+            }
+        }
+        return WeatherData(
+            temperature: response.current_weather.temperature,
+            condition: response.current_weather.weathercode,
+            locationName: city,
+            hourly: hours
+        )
     }
 }
 

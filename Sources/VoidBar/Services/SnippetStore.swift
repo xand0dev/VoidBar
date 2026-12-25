@@ -1,7 +1,12 @@
 import AppKit
 
 struct Snippet: Identifiable, Codable, Equatable {
-    var id: String { label.isEmpty ? text : label }
+    /// Name and value together: a hand-edited file may well use one name twice,
+    /// and both rows have to stay on the list.
+    var id: String { label + "\u{0}" + text }
+    /// What makes a new snippet replace an old one: its name, or without one
+    /// the value.
+    var key: String { label.isEmpty ? text : label }
     /// Optional name. Without one the row shows the value itself, which is
     /// usually enough for an address or a phone number.
     var label: String = ""
@@ -16,6 +21,22 @@ struct Snippet: Identifiable, Codable, Equatable {
         if digits >= 7, value.allSatisfy({ $0.isNumber || " +-()".contains($0) }) { return "phone.fill" }
         return "text.alignleft"
     }
+
+    init(label: String = "", text: String) {
+        self.label = label
+        self.text = text
+    }
+
+    /// `label` may be left out, by hand or by `encode(to:)` below. The
+    /// synthesised decoder ignores the default value and insists on the key,
+    /// which made one unnamed snippet lose the whole list on the next launch.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        label = try container.decodeIfPresent(String.self, forKey: .label) ?? ""
+        text = try container.decode(String.self, forKey: .text)
+    }
+
+    private enum CodingKeys: String, CodingKey { case label, text }
 
     /// An unnamed snippet is written without the key rather than with an empty
     /// one: the file is documented as taking `label` or leaving it out, and
@@ -38,6 +59,14 @@ struct Snippet: Identifiable, Codable, Equatable {
 final class SnippetStore: ObservableObject {
     @Published private(set) var items: [Snippet] = []
     @Published var query = ""
+    /// The file on disk could not be read, so writing would lose what is in it.
+    private var fileIsUnreadable = false
+    private let url: URL
+
+    init(file: URL = SnippetStore.file) {
+        url = file
+    }
+
     #if DEBUG
     /// Set by `showDemo`: the real snippets file is neither read nor written.
     fileprivate(set) var showsDemo = false
@@ -53,19 +82,14 @@ final class SnippetStore: ObservableObject {
 
     /// `~/Library/Application Support/VoidBar/snippets.json`. A plain array of
     /// the texts. The order is preserved. `label` may be left out.
-    static let file: URL = {
+    nonisolated static let file: URL = {
         let fm = FileManager.default
-        let folder = try! FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let folder = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("VoidBar", isDirectory: true)
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        let fileURL = folder.appendingPathComponent("snippets.json")
-        return fileURL
+        return folder.appendingPathComponent("snippets.json")
     }()
     
-    static func enforcePermissions() {
-        let attributes: [FileAttributeKey: Any] = [.posixPermissions: 0o600]
-        try? FileManager.default.setAttributes(attributes, ofItemAtPath: file.path)
-    }
 
     /// Re-read on every visit to the tab. The file is edited from outside the
     /// app, so the only sensible moment to trust what is in memory is the
@@ -74,13 +98,18 @@ final class SnippetStore: ObservableObject {
         #if DEBUG
         if showsDemo { return }
         #endif
-        guard let data = try? Data(contentsOf: Self.file) else {
+        guard FileManager.default.fileExists(atPath: url.path) else {
             items = []
+            fileIsUnreadable = false
             return
         }
         do {
-            items = try JSONDecoder().decode([Snippet].self, from: data)
+            let stored = try JSONDecoder().decode([Snippet].self, from: Data(contentsOf: url))
+            var seen = Set<String>()
+            items = stored.filter { seen.insert($0.id).inserted }
+            fileIsUnreadable = false
         } catch {
+            fileIsUnreadable = true
             NSLog("VoidBar: snippets.json is not readable: \(error.localizedDescription)")
         }
     }
@@ -98,12 +127,13 @@ final class SnippetStore: ObservableObject {
         // Identity is the name, or the value when there is no name. Two rows
         // sharing one identity is not a duplicate to tidy up later — SwiftUI
         // lists them by it, so the newer simply replaces the older.
-        items.removeAll { $0.id == snippet.id }
+        items.removeAll { $0.key == snippet.key }
         items.insert(snippet, at: 0)
         persist()
     }
 
     func remove(_ snippet: Snippet) {
+        reload()
         items.removeAll { $0.id == snippet.id }
         persist()
     }
@@ -118,8 +148,10 @@ final class SnippetStore: ObservableObject {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
         do {
-            try encoder.encode(items).write(to: Self.file, options: .atomic)
-            Self.enforcePermissions()
+            if fileIsUnreadable { UserFiles.setAside(url) }
+            try encoder.encode(items).write(to: url, options: .atomic)
+            UserFiles.restrict(url)
+            fileIsUnreadable = false
         } catch {
             NSLog("VoidBar: cannot write snippets.json: \(error.localizedDescription)")
         }

@@ -6,7 +6,12 @@ struct WeatherPane: View {
     var body: some View {
         Group {
             if let error = weatherStore.error {
-                EmptyState(symbol: "exclamationmark.icloud", title: localized("Weather is unavailable"), message: error)
+                VStack(spacing: 0) {
+                    EmptyState(symbol: "exclamationmark.icloud", title: localized("Weather is unavailable"), message: error)
+                    Button(localized("Retry")) { weatherStore.start() }
+                        .buttonStyle(PillButtonStyle())
+                        .padding(.bottom, 14)
+                }
             } else if let weather = weatherStore.weather {
                 HStack(spacing: 12) {
                     current(weather)

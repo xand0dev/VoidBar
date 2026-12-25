@@ -32,14 +32,31 @@ final class ShelfStore: ObservableObject {
     /// deleted behind the user's back. Cards past the limit leave the shelf,
     /// but their files stay in the folder.
     private let limit = 60
+    /// Files on a disk that is not plugged in right now. Not shown, not
+    /// forgotten: they come back with the disk.
+    private var away: [String] = []
 
     func load() {
         let paths = UserDefaults.standard.stringArray(forKey: defaultsKey) ?? []
-        items = paths
+        let present = paths.filter { FileManager.default.fileExists(atPath: $0) }
+        away = paths.filter { !present.contains($0) && Self.isOnMissingDisk($0) }
+        selection.removeAll()
+        items = present
             .map(URL.init(fileURLWithPath:))
-            .filter { FileManager.default.fileExists(atPath: $0.path) }
             .map { ShelfItem(url: $0, icon: NSWorkspace.shared.icon(forFile: $0.path)) }
         items.forEach(loadThumbnail)
+    }
+
+    /// A disk was plugged in: bring back what lives on it.
+    func diskMounted() {
+        if !away.isEmpty { load() }
+    }
+
+    /// `/Volumes/Backup/a.png` while there is no `/Volumes/Backup`.
+    static func isOnMissingDisk(_ path: String, exists: (String) -> Bool = FileManager.default.fileExists(atPath:)) -> Bool {
+        let parts = path.split(separator: "/")
+        guard parts.count > 2, parts[0] == "Volumes" else { return false }
+        return !exists("/Volumes/\(parts[1])")
     }
 
     func add(_ urls: [URL]) {
@@ -84,6 +101,7 @@ final class ShelfStore: ObservableObject {
     func clear() {
         items.removeAll()
         selection.removeAll()
+        away.removeAll()
         persist()
     }
 
@@ -131,7 +149,11 @@ final class ShelfStore: ObservableObject {
         if let type = UTType(filenameExtension: item.url.pathExtension),
            type.conforms(to: .image),
            let data = try? Data(contentsOf: item.url) {
-            pasteboard.setData(data, forType: type == .png ? .png : .tiff)
+            pasteboard.setData(data, forType: NSPasteboard.PasteboardType(type.identifier))
+            // Editors that read neither the file nor its format take TIFF.
+            if type != .png, type != .tiff, let tiff = NSImage(data: data)?.tiffRepresentation {
+                pasteboard.setData(tiff, forType: .tiff)
+            }
         }
     }
 
@@ -140,7 +162,7 @@ final class ShelfStore: ObservableObject {
     }
 
     private func persist() {
-        UserDefaults.standard.set(items.map(\.url.path), forKey: defaultsKey)
+        UserDefaults.standard.set(items.map(\.url.path) + away, forKey: defaultsKey)
     }
 }
 

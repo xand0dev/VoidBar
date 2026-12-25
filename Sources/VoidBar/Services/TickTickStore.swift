@@ -1,6 +1,5 @@
 import Foundation
 import Combine
-import SwiftUI
 
 struct TickTickTask: Identifiable, Equatable {
     let id: String
@@ -15,102 +14,100 @@ final class TickTickStore: ObservableObject {
     @Published var tasks: [TickTickTask] = []
     @Published var isLoading: Bool = false
     @Published var errorMessage: String? = nil
-    
-    // The user's iCal subscription URL from TickTick
-    @AppStorage("tickTickCalendarURL") var calendarURLString: String = ""
-    
+    /// The private calendar link from TickTick, set in Preferences.
+    @Published private(set) var link: String
+
+    var isConnected: Bool { !link.isEmpty }
+
+    private static let linkKey = "tickTickCalendarURL"
+    private let defaults: UserDefaults
     private var timer: Timer?
+    /// Outdates a request still in flight when the link changes under it.
+    private var generation = 0
     #if DEBUG
     /// Set by `showDemo`: the subscription URL is never fetched.
     fileprivate(set) var showsDemo = false
     #endif
-    
-    init() {
-        // Initial fetch
-        if !calendarURLString.isEmpty {
-            Task { await fetchTasks() }
-        }
-        
-        // Refresh every 15 minutes
-        timer = Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                await self?.fetchTasks()
-            }
-        }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        link = defaults.string(forKey: Self.linkKey) ?? ""
+        if isConnected { Task { await fetchTasks() } }
+        schedule()
     }
-    
+
     deinit {
         timer?.invalidate()
     }
-    
+
+    /// Every 15 minutes, and only while there is something to ask.
+    private func schedule() {
+        timer?.invalidate()
+        timer = nil
+        guard isConnected else { return }
+        let timer = Timer(timeInterval: 15 * 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.fetchTasks() }
+        }
+        timer.tolerance = 60
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    /// Saves the link, or forgets it when empty, and reads the tasks again.
+    func connect(to text: String) async {
+        let link = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard link != self.link else { return }
+        self.link = link
+        generation += 1
+        tasks = []
+        errorMessage = nil
+        isLoading = false
+        if link.isEmpty { defaults.removeObject(forKey: Self.linkKey) } else { defaults.set(link, forKey: Self.linkKey) }
+        schedule()
+        if isConnected { await fetchTasks() }
+    }
+
+    /// Calendar apps hand the link out as `webcal://`; it is plain HTTPS.
+    nonisolated static func address(_ link: String) -> URL? {
+        guard var parts = URLComponents(string: link.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let scheme = parts.scheme?.lowercased(), ["webcal", "http", "https"].contains(scheme),
+              parts.host?.isEmpty == false else { return nil }
+        parts.scheme = "https"
+        return parts.url
+    }
+
     func fetchTasks() async {
         #if DEBUG
         if showsDemo { return }
         #endif
-        guard let url = URL(string: calendarURLString), !calendarURLString.isEmpty else {
-            errorMessage = "Please set your TickTick calendar URL in Settings."
+        guard isConnected, !isLoading else { return }
+        guard let url = Self.address(link) else {
+            errorMessage = localized("This is not a calendar link. It starts with https:// or webcal://.")
             return
         }
-        
+
+        let request = generation
         isLoading = true
-        errorMessage = nil
-        
+        defer { if request == generation { isLoading = false } }
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            guard let icalString = String(data: data, encoding: .utf8) else {
-                throw URLError(.cannotDecodeRawData)
+            let (data, response) = try await URLSession.shared.data(from: url)
+            guard request == generation else { return }
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+                errorMessage = localized("TickTick did not accept the link. Copy it again from TickTick.")
+                return
             }
-            
-            let parsedTasks = parseICal(icalString)
-            self.tasks = parsedTasks.sorted { ($0.dueDate ?? Date.distantFuture) < ($1.dueDate ?? Date.distantFuture) }
+            let text = String(decoding: data, as: UTF8.self)
+            guard text.contains("BEGIN:VCALENDAR") else {
+                errorMessage = localized("There is no calendar behind this link. Copy it again from TickTick.")
+                return
+            }
+            tasks = ICalTasks.parse(text)
+            errorMessage = nil
         } catch {
-            self.errorMessage = "Failed to load tasks: \(error.localizedDescription)"
+            guard request == generation else { return }
+            // Tasks already on screen stay there through a dropped connection.
+            errorMessage = error.localizedDescription
         }
-        
-        isLoading = false
-    }
-    
-    private func parseICal(_ ical: String) -> [TickTickTask] {
-        var tasks: [TickTickTask] = []
-        let lines = ical.components(separatedBy: .newlines)
-        
-        var currentId = ""
-        var currentTitle = ""
-        var isCompleted = false
-        var priority = 0
-        var inEvent = false
-        var dueDate: Date? = nil
-        
-        // Very basic iCal parser
-        for rawLine in lines {
-            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
-            
-            if line == "BEGIN:VTODO" || line == "BEGIN:VEVENT" {
-                inEvent = true
-                currentId = UUID().uuidString // fallback
-                currentTitle = "Untitled Task"
-                isCompleted = false
-                priority = 0
-                dueDate = nil
-            } else if line == "END:VTODO" || line == "END:VEVENT" {
-                if inEvent {
-                    tasks.append(TickTickTask(id: currentId, title: currentTitle, isCompleted: isCompleted, dueDate: dueDate, priority: priority))
-                }
-                inEvent = false
-            } else if inEvent {
-                if line.hasPrefix("UID:") {
-                    currentId = String(line.dropFirst(4))
-                } else if line.hasPrefix("SUMMARY:") {
-                    currentTitle = String(line.dropFirst(8))
-                } else if line.hasPrefix("STATUS:COMPLETED") {
-                    isCompleted = true
-                } else if line.hasPrefix("PRIORITY:") {
-                    priority = Int(line.dropFirst(9)) ?? 0
-                }
-            }
-        }
-        
-        return tasks
     }
 }
 
@@ -119,6 +116,7 @@ extension TickTickStore {
     /// Capture-only: invented tasks. See `DemoCapture`.
     func showDemo(_ demo: [TickTickTask]) {
         showsDemo = true
+        link = "https://example.com/tasks.ics"
         tasks = demo
         isLoading = false
         errorMessage = nil

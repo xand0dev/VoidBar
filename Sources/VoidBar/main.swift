@@ -6,6 +6,10 @@ if CommandLine.arguments.dropFirst().first == ClaudeStatusBridge.argument {
     exit(ClaudeStatusBridge.run())
 }
 
+// Writing to a helper that has just exited is an error to handle, not a reason
+// for the whole app to be killed.
+signal(SIGPIPE, SIG_IGN)
+
 // Top-level code runs on the main thread; make that explicit for the compiler.
 MainActor.assumeIsolated {
     let app = NSApplication.shared

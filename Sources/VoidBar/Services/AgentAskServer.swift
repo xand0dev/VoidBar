@@ -1,6 +1,7 @@
 import Foundation
 
-/// A permission Claude Code is waiting for, held open by the hook.
+/// A permission an agent is waiting for: held open by Claude Code's hook, or
+/// pending in T3 Code.
 struct AgentAsk: Identifiable, Equatable, Sendable {
     let id: Int
     let source: AgentSource
@@ -9,8 +10,17 @@ struct AgentAsk: Identifiable, Equatable, Sendable {
     /// The whole command or input, unabridged: it is what gets approved.
     let text: String
     let receivedAt: Date
+    /// Set for a request of a T3 Code thread, which is answered there.
+    var t3: T3Ask?
 
     var agentID: String { "\(source.rawValue)/\(sessionID)" }
+
+    /// A stable number for a T3 Code request, below the hook's own.
+    static func t3ID(_ requestID: String) -> Int {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in requestID.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3 }
+        return -1 - Int(hash >> 2)
+    }
 }
 
 /// Where `agent-events.py` brings permission requests: a Unix socket in the

@@ -139,10 +139,18 @@ struct CubeLights<S: Shape>: View {
 /// Bursts of cubes behind the content, for the first five minutes of the year.
 struct CubeFireworks: View {
     var body: some View {
+        // Asked once a second; frames are drawn only for those five minutes.
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            if case .arrived = Season.clock(Season.now(context.date)) { bursts }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var bursts: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
             let now = Season.now(context.date)
             Canvas(rendersAsynchronously: true) { gc, size in
-                guard case .arrived = Season.clock(now) else { return }
                 let t = now.timeIntervalSinceReferenceDate
                 // A new burst every 0.7 s, each alive for 1.8 s.
                 let latest = Int(t / 0.7)
@@ -151,8 +159,6 @@ struct CubeFireworks: View {
                 }
             }
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private func draw(_ burst: Int, age: Double, in size: CGSize, context: GraphicsContext) {

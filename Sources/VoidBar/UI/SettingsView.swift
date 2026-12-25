@@ -2,8 +2,14 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var tabManager: TabManager
+    @ObservedObject var tickTick: TickTickStore
     @ObservedObject private var appearance = Appearance.shared
     @ObservedObject private var hooks = AgentHookSetup.shared
+    @ObservedObject private var t3 = T3CodeStore.shared
+
+    /// The link as typed; the store gets it once the typing pauses.
+    /// Nil until something is typed, so opening the window saves nothing.
+    @State private var tickTickLink: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -88,9 +94,7 @@ struct SettingsView: View {
                 } header: {
                     Text(localized("Appearance"))
                 } footer: {
-                    Text(localized("The panel itself stays black so it blends into the notch. With System Settings → Accessibility → Reduce motion on, animations stay off."))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                    footnote("The panel itself stays black so it blends into the notch. With System Settings → Accessibility → Reduce motion on, animations stay off.")
                 }
 
                 Section {
@@ -119,10 +123,10 @@ struct SettingsView: View {
                 } header: {
                     Text(localized("Tabs"))
                 } footer: {
-                    Text(localized("Drag to reorder. Switched-off tabs leave the panel but keep their data."))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                    footnote("Drag to reorder. Switched-off tabs leave the panel but keep their data.")
                 }
+
+                tickTickSection
 
                 Section {
                     ForEach($tabManager.widgets) { $widget in
@@ -159,16 +163,67 @@ struct SettingsView: View {
                 } header: {
                     Text(localized("Overview"))
                 } footer: {
-                    Text(localized("Drag to set the order. A widget shows only while its tab is on and it has something to show; Now playing takes the large card."))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                    footnote("Drag to set the order. A widget shows only while its tab is on and it has something to show; Now playing takes the large card.")
                 }
             }
             .formStyle(.grouped)
         }
         .frame(width: 440, height: 680)
         .background(Color(nsColor: .windowBackgroundColor))
-        .onAppear { hooks.run(.status) }
+        .onAppear {
+            hooks.run(.status)
+            t3.refresh()
+        }
+    }
+
+    /// The one tab that needs an address before it can show anything.
+    private var tickTickSection: some View {
+        Section {
+            HStack(spacing: 10) {
+                // The link is the key to the tasks, so it is not left readable
+                // for a screen share.
+                SecureField(localized("Calendar link"), text: Binding(get: { tickTickLink ?? tickTick.link }, set: { tickTickLink = $0 }), prompt: Text(verbatim: "https://…"))
+                    .task(id: tickTickLink) {
+                        try? await Task.sleep(for: .milliseconds(600))
+                        guard !Task.isCancelled else { return }
+                        await connectTickTick()
+                    }
+                if tickTick.isLoading { ProgressView().controlSize(.small) }
+                if tickTick.isConnected {
+                    Button(localized("Remove")) { tickTickLink = "" }
+                }
+            }
+            if tickTick.isConnected, !tickTick.isLoading {
+                Text(tickTick.errorMessage ?? localized("Connected. Tasks to do: %d", tickTick.tasks.filter { !$0.isCompleted }.count))
+                    .font(.system(size: 11))
+                    .foregroundStyle(tickTick.errorMessage == nil ? Color.secondary : Color.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } header: {
+            Text(verbatim: "TickTick")
+        } footer: {
+            footnote("Turn on the calendar subscription in TickTick's settings on the web and paste its link here. VoidBar reads it every 15 minutes and changes nothing in TickTick.")
+        }
+    }
+
+    private func connectTickTick() async {
+        let wasConnected = tickTick.isConnected
+        guard let tickTickLink else { return }
+        await tickTick.connect(to: tickTickLink)
+        if !wasConnected, tickTick.isConnected,
+           let index = tabManager.configs.firstIndex(where: { $0.id == .tasks }) {
+            tabManager.configs[index].isEnabled = true
+        }
+    }
+
+    /// Text under a section. Left alone, a grouped form aligns its second line
+    /// to the right.
+    private func footnote(_ key: String) -> some View {
+        Text(localized(key))
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The hook that feeds the Agents tab: where it is registered, and one
@@ -216,9 +271,47 @@ struct SettingsView: View {
                 }
             }
             .disabled(hooks.busy)
+            if t3.isInstalled || t3.isConnected { t3Row }
         } header: {
             Text(localized("Agents"))
         }
+    }
+
+    /// T3 Code needs no hook: it hands out a key, and its threads follow.
+    private var t3Row: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: "T3 Code")
+                Text(t3Message)
+                    .font(.system(size: 11))
+                    .foregroundStyle(t3.problem == nil ? Color.secondary : Color.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            if t3.isConnected {
+                Text(T3Format.status(t3.status))
+                    .font(.system(size: 11))
+                    .foregroundStyle(t3.status == .expired || t3.status == .incompatible ? Color.orange : Color.secondary)
+                Button(localized("Disconnect")) { t3.disconnect() }
+            }
+            if !t3.isConnected || t3.status == .expired {
+                Button(localized("Connect")) {
+                    t3.connect()
+                    if let index = tabManager.configs.firstIndex(where: { $0.id == .agents }) {
+                        tabManager.configs[index].isEnabled = true
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .disabled(t3.busy)
+    }
+
+    private var t3Message: String {
+        if let problem = t3.problem { return T3Format.problem(problem) }
+        return t3.isConnected
+            ? localized("Threads show in the Agents tab, and can be answered there.")
+            : localized("Gets a key from T3 Code that reads threads and answers them. You can revoke it there too.")
     }
 
     private var hooksMessage: String {

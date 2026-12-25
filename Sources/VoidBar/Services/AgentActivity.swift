@@ -1,7 +1,7 @@
 import Foundation
 
-// Live activity of coding agents — Claude Code (terminal and desktop app) and
-// Codex — read from the feed that `~/.claude/hooks/agent-events.py` appends to.
+// Live activity of coding agents: Claude Code (terminal and desktop app) and
+// Codex, plus the threads of T3 Code (see `T3Threads.swift`). Read from the feed that `~/.claude/hooks/agent-events.py` appends to.
 //
 // How hook events map to a session's state follows the same reading as
 // agent-notch (github.com/tosaka07/agent-notch, MIT) and CodeIsland
@@ -15,6 +15,8 @@ enum AgentSource: String, CaseIterable, Codable, Identifiable {
     case claudeCLI = "claude-cli"
     case claudeApp = "claude-app"
     case codex
+    /// A thread in T3 Code, whichever provider runs it.
+    case t3
 
     var id: String { rawValue }
 
@@ -23,6 +25,7 @@ enum AgentSource: String, CaseIterable, Codable, Identifiable {
         case .claudeCLI: return localized("Claude Code · Terminal")
         case .claudeApp: return localized("Claude Code · App")
         case .codex: return "Codex"
+        case .t3: return "T3 Code"
         }
     }
 
@@ -31,6 +34,7 @@ enum AgentSource: String, CaseIterable, Codable, Identifiable {
         case .claudeCLI: return "terminal"
         case .claudeApp: return "sparkle"
         case .codex: return "chevron.left.forwardslash.chevron.right"
+        case .t3: return "square.stack.3d.up"
         }
     }
 }
@@ -238,6 +242,11 @@ struct AgentSession: Identifiable, Equatable {
     var pendingLaunches: [(kind: String?, task: String?)] = []
     /// Everything it has done since the feed began.
     var journey = AgentJourney()
+    /// The provider sessions a T3 Code thread runs on: hooks report the same
+    /// work under these.
+    var nativeIDs: Set<String> = []
+    /// Set for threads of T3 Code.
+    var t3: T3Link?
 
     var id: String { "\(source.rawValue)/\(sessionID)" }
 
@@ -251,7 +260,7 @@ struct AgentSession: Identifiable, Equatable {
             && lhs.lastTool == rhs.lastTool && lhs.waitingReason == rhs.waitingReason
             && lhs.error == rhs.error && lhs.subagents == rhs.subagents && lhs.ended == rhs.ended
             && lhs.fromRolloutLog == rhs.fromRolloutLog && lhs.stopDeferred == rhs.stopDeferred
-            && lhs.journey == rhs.journey
+            && lhs.journey == rhs.journey && lhs.nativeIDs == rhs.nativeIDs && lhs.t3 == rhs.t3
             && lhs.pendingLaunches.map { "\($0.kind ?? "")|\($0.task ?? "")" }
                 == rhs.pendingLaunches.map { "\($0.kind ?? "")|\($0.task ?? "")" }
     }
@@ -277,6 +286,8 @@ struct AgentSession: Identifiable, Equatable {
 
     /// The state to show at `now`, with timeouts applied.
     func state(at now: Date) -> AgentState {
+        // T3 Code says when a run ends, so silence means nothing there.
+        if source == .t3 { return recordedState }
         let quiet = now.timeIntervalSince(lastEventAt)
         switch recordedState {
         case .working, .thinking:
@@ -486,10 +497,12 @@ struct AgentFeed {
     /// What the tab shows: visible sessions, the ones that need the user
     /// first, then the busy ones, then the finished; newest session first
     /// within each.
-    func visible(at now: Date, extra: [AgentSession] = []) -> [AgentSession] {
+    /// `threads` come from T3 Code, `owned` are the provider sessions it runs.
+    func visible(at now: Date, extra: [AgentSession] = [], threads: [AgentSession] = [],
+                 owned: Set<String> = []) -> [AgentSession] {
         let known = Set(sessions.values.map(\.sessionID))
         let all = Array(sessions.values) + extra.filter { !known.contains($0.sessionID) }
-        return all
+        return Self.merge(all, threads: threads, owned: owned)
             .filter { $0.isVisible(at: now) }
             .sorted { lhs, rhs in
                 let l = Self.rank(lhs.state(at: now)), r = Self.rank(rhs.state(at: now))

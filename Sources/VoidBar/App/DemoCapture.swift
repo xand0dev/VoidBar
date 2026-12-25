@@ -383,6 +383,12 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
         DemoGallery.fill(vm)
     }
 
+    private static func scrollViews(in view: NSView?) -> [NSScrollView] {
+        guard let view else { return [] }
+        if let scroll = view as? NSScrollView { return [scroll] }
+        return view.subviews.flatMap(scrollViews(in:))
+    }
+
     /// One still per tab, every tab switched on, plus the folded island —
     /// the before/after material for design reviews.
     private func captureGallery() {
@@ -443,13 +449,27 @@ private final class DemoCaptureDelegate: NSObject, NSApplicationDelegate {
         )
         settings.isReleasedWhenClosed = false
         settings.appearance = NSAppearance(named: .darkAqua)
-        settings.contentView = NSHostingView(rootView: SettingsView(tabManager: manager))
+        settings.contentView = NSHostingView(rootView: SettingsView(tabManager: manager, tickTick: vm.tickTick))
         settings.alphaValue = 0.01
         settings.orderFrontRegardless()
         settle()
         if let view = settings.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
             view.cacheDisplay(in: view.bounds, to: rep)
             write(rep, to: "gallery/99-settings.png")
+        }
+        // The rest of the window, a screenful at a time.
+        for (index, scroll) in Self.scrollViews(in: settings.contentView).enumerated() {
+            guard let document = scroll.documentView, index == 0 else { continue }
+            for page in 1...4 {
+                let top = min(CGFloat(page) * 440, max(0, document.frame.height - scroll.contentView.bounds.height))
+                scroll.contentView.scroll(to: NSPoint(x: 0, y: top))
+                scroll.reflectScrolledClipView(scroll.contentView)
+                settle()
+                guard let view = settings.contentView,
+                      let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+                view.cacheDisplay(in: view.bounds, to: rep)
+                write(rep, to: "gallery/99-settings-\(page + 1).png")
+            }
         }
         settings.orderOut(nil)
 
@@ -880,7 +900,7 @@ enum DemoGallery {
         ])
         vm.timer.selectDuration(25 * 60)
         vm.timer.timeRemaining = 18 * 60 + 42
-        vm.timer.completedToday = 3
+        vm.timer.showDemo(completedToday: 3)
         vm.translator.showDemo(input: DemoScript.translationInput, output: DemoScript.translationOutput)
         let codes = [2, 2, 1, 0, 0, 1, 3, 3, 61, 61, 3, 2]
         let hour = calendar.dateInterval(of: .hour, for: now)?.start ?? now
@@ -905,11 +925,12 @@ enum DemoGallery {
                          dueDate: nil, priority: 1),
             TickTickTask(id: "d", title: "Tag v0.8.0", isCompleted: true, dueDate: now, priority: 0),
         ])
+        vm.monitor.showsDemo = true
         vm.monitor.cpuUsage = 23.4
         vm.monitor.memoryUsage = 61.2
         vm.monitor.networkDownloadSpeed = 2.4 * 1024 * 1024
         vm.monitor.networkUploadSpeed = 320 * 1024
-        vm.teleprompter.text = "Hi, I'm showing VoidBar today. It lives in the MacBook notch, opens with a click, and gets out of the way when you leave."
+        vm.teleprompter.showDemo("Hi, I'm showing VoidBar today. It lives in the MacBook notch, opens with a click, and gets out of the way when you leave.")
         vm.usage.showDemo(claude: DemoScript.claudeUsage(), codex: DemoScript.codexUsage(), second: DemoScript.secondClaudeUsage())
         vm.sound.showDemo()
     }

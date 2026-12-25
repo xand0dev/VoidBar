@@ -19,6 +19,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller?.teardown()
     }
 
+    /// Opening the app again is what one tries when the menu bar is full and
+    /// the notch hides the icon, so that shows Preferences.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        controller?.showPreferences()
+        return false
+    }
+
     // MARK: - Menu bar item
 
     /// The app icon's eye in one colour: a six-sided lens with a cube for a pupil.
@@ -139,9 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     
     @objc private func openPreferences() {
-        if let tabManager = controller?.tabManager {
-            SettingsWindowController.shared.show(tabManager: tabManager)
-        }
+        controller?.showPreferences()
     }
 
     /// The size is measured when the menu opens, not kept fresh in between: a

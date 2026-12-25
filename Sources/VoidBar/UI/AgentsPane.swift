@@ -6,56 +6,91 @@ import SwiftUI
 /// each figure; clicking one opens its journey.
 struct AgentsPane: View {
     @ObservedObject var agents: AgentActivityStore
+    /// Whether the panel holds the keyboard, for the message field.
+    @Binding var wantsKeyboard: Bool
     @ObservedObject private var setup = AgentHookSetup.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pointer: CGPoint?
 
     var body: some View {
-        // One clock for the whole stage: figures and timers both read it.
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animates)) { context in
-            let now = context.date
-            let t = animates ? now.timeIntervalSinceReferenceDate : 0
-            Group {
-                if let focused = agents.sessions.first(where: { $0.id == agents.focusedID }) {
-                    AgentJourneyView(session: focused, now: now, t: t) {
-                        withAnimation(.snappy) { agents.focusedID = nil }
+        Group {
+            if let focused = agents.sessions.first(where: { $0.id == agents.focusedID }) {
+                VStack(spacing: 6) {
+                    clocked { now, t in
+                        AgentJourneyView(session: focused, now: now, t: t) {
+                            wantsKeyboard = false
+                            withAnimation(.snappy) { agents.focusedID = nil }
+                        }
                     }
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                } else if let ask = agents.asks.first {
-                    request(ask, now: now, t: t)
-                        .transition(.opacity)
-                } else if agents.sessions.isEmpty {
-                    empty(t: t)
-                } else {
-                    stage(now: now, t: t)
-                        .transition(.opacity)
+                    // Outside the clock: a field is not to be rebuilt with
+                    // every frame.
+                    if focused.t3 != nil {
+                        T3ThreadBar(session: focused, t3: agents.t3, wantsKeyboard: $wantsKeyboard)
+                            .id(focused.id)
+                    }
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            } else if let ask = agents.asks.first {
+                request(ask)
+                    .transition(.opacity)
+            } else {
+                clocked { now, t in
+                    if agents.sessions.isEmpty {
+                        empty(t: t)
+                    } else {
+                        stage(now: now, t: t)
+                            .transition(.opacity)
+                    }
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear { setup.run(.status) }
+        .onAppear {
+            setup.run(.status)
+            agents.t3.refresh()
+        }
+    }
+
+    /// One clock for figures and timers: both read it.
+    private func clocked<Content: View>(@ViewBuilder _ content: @escaping (Date, Double) -> Content) -> some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animates)) { context in
+            content(context.date, animates ? context.date.timeIntervalSinceReferenceDate : 0)
+        }
     }
 
     private var animates: Bool { Theme.palette.animations && !reduceMotion }
 
     /// Sessions in subscription order — Claude in the terminal, Claude in the
-    /// app, Codex — and by urgency inside each.
+    /// app, Codex, T3 Code — and by urgency inside each.
     private var ordered: [AgentSession] {
         AgentSource.allCases.flatMap { source in agents.sessions.filter { $0.source == source } }
     }
 
     /// One agent and what it asks for; the others wait until it is settled.
-    private func request(_ ask: AgentAsk, now: Date, t: Double) -> some View {
+    private func request(_ ask: AgentAsk) -> some View {
         let session = agents.sessions.first { $0.id == ask.agentID }
+        let project = session?.project ?? ask.source.title
         return HStack(spacing: 16) {
             if let session {
-                AgentStation(session: session, now: now, t: t, seed: 0, pointer: nil) {
-                    withAnimation(.snappy) { agents.focusedID = session.id }
+                clocked { now, t in
+                    AgentStation(session: session, now: now, t: t, seed: 0, pointer: nil) {
+                        withAnimation(.snappy) { agents.focusedID = session.id }
+                    }
+                }
+                .frame(width: 150)
+            }
+            Group {
+                if let request = ask.t3, case .questions(let questions) = request.kind {
+                    T3QuestionCard(ask: ask, request: request, questions: questions, project: project,
+                                   others: agents.asks.count - 1, link: session?.t3, t3: agents.t3,
+                                   wantsKeyboard: $wantsKeyboard)
+                } else {
+                    AgentAskCard(ask: ask, project: project, others: agents.asks.count - 1, link: session?.t3) { answer in
+                        withAnimation(.snappy) { agents.answer(ask, answer) }
+                    }
                 }
             }
-            AgentAskCard(ask: ask, project: session?.project ?? ask.source.title, others: agents.asks.count - 1) { answer in
-                withAnimation(.snappy) { agents.answer(ask, answer) }
-            }
+            .id(ask.id)
             .frame(maxWidth: 430)
         }
     }
@@ -96,7 +131,7 @@ struct AgentsPane: View {
     private func empty(t: Double) -> some View {
         HStack(spacing: 18) {
             AgentFigure(source: .claudeCLI, state: .idle, t: t)
-            AgentSetupPrompt(setup: setup, feedExists: agents.hooksInstalled)
+            AgentSetupPrompt(setup: setup, t3: agents.t3, feedExists: agents.hooksInstalled)
         }
     }
 }
@@ -105,6 +140,7 @@ struct AgentsPane: View {
 /// button that sets the hooks up.
 private struct AgentSetupPrompt: View {
     @ObservedObject var setup: AgentHookSetup
+    @ObservedObject var t3: T3CodeStore
     let feedExists: Bool
 
     /// Before the first check, the feed is the best evidence there is.
@@ -133,6 +169,24 @@ private struct AgentSetupPrompt: View {
                 .disabled(setup.busy)
                 .opacity(setup.busy ? 0.5 : 1)
                 .padding(.top, 5)
+            }
+            if t3.isInstalled, !t3.isConnected {
+                Button { t3.connect() } label: {
+                    Text(localized("Connect T3 Code"))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.primary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Color.white.opacity(0.14)))
+                }
+                .buttonStyle(.plain)
+                .disabled(t3.busy)
+                .opacity(t3.busy ? 0.5 : 1)
+                .help(localized("Shows its threads here and lets you answer them"))
+                .padding(.top, 5)
+                if let problem = t3.problem {
+                    Text(T3Format.problem(problem)).font(Theme.footnote).foregroundStyle(Theme.warning)
+                }
             }
         }
     }
@@ -192,7 +246,7 @@ private struct AgentStation: View {
         let helpers = session.visibleSubagents
         VStack(spacing: 6) {
             ZStack(alignment: .bottomTrailing) {
-                AgentFigure(source: session.source, state: state, t: t, seed: seed,
+                AgentFigure(source: session.source, mark: session.t3?.mark, state: state, t: t, seed: seed,
                             gaze: gaze, hovered: hovered, pokedAt: pokedAt)
                     .frame(maxWidth: .infinity)
                     .background(
@@ -218,7 +272,7 @@ private struct AgentStation: View {
                     HStack(spacing: -8) {
                         ForEach(Array(helpers.prefix(3).enumerated()), id: \.element.id) { index, agent in
                             AgentFigure(
-                                source: session.source,
+                                source: session.source, mark: session.t3?.mark,
                                 state: agent.isRunning ? .working : .done,
                                 t: t, scale: 0.48, seed: seed + Double(index) * 0.9
                             )

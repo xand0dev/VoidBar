@@ -232,13 +232,6 @@ struct NotchContentView: View {
         }
     }
 
-    private static let today: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: appLanguage)
-        formatter.setLocalizedDateFormatFromTemplate("EEEE d MMMM")
-        return formatter
-    }()
-
     @ViewBuilder
     private func counter(_ value: Int) -> some View {
         if value > 0 {
@@ -312,11 +305,11 @@ struct NotchContentView: View {
         case .weather:
             WeatherPane(weatherStore: vm.weather)
         case .tasks:
-            TasksPane(store: vm.tickTick)
+            TasksPane(store: vm.tickTick, openPreferences: { SettingsWindowController.shared.show(vm) })
         case .usage:
             UsagePane(usage: vm.usage)
         case .agents:
-            AgentsPane(agents: vm.agents)
+            AgentsPane(agents: vm.agents, wantsKeyboard: $vm.wantsKeyboard)
         }
     }
 }

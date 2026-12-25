@@ -4,7 +4,6 @@ struct TimerPane: View {
     @ObservedObject var timer: TimerStore
 
     let presets: [TimeInterval] = [5 * 60, 10 * 60, 25 * 60, 50 * 60]
-    let presetLabels = ["5m", "10m", "25m", "50m"]
 
     private var progress: Double {
         guard timer.selectedDuration > 0, timer.state != .idle else { return 0 }
@@ -79,7 +78,7 @@ struct TimerPane: View {
                 Button {
                     timer.selectDuration(presets[i])
                 } label: {
-                    Text(presetLabels[i])
+                    Text(localized("%d min", Int(presets[i] / 60)))
                         .font(Theme.captionEmphasis)
                         .foregroundStyle(selected ? Theme.primary : Theme.secondary)
                         .frame(maxWidth: .infinity)
