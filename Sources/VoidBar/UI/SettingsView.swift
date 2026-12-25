@@ -4,6 +4,7 @@ struct SettingsView: View {
     @ObservedObject var tabManager: TabManager
     @ObservedObject private var appearance = Appearance.shared
     @ObservedObject private var hooks = AgentHookSetup.shared
+    @ObservedObject private var t3 = T3CodeStore.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -168,7 +169,10 @@ struct SettingsView: View {
         }
         .frame(width: 440, height: 680)
         .background(Color(nsColor: .windowBackgroundColor))
-        .onAppear { hooks.run(.status) }
+        .onAppear {
+            hooks.run(.status)
+            t3.refresh()
+        }
     }
 
     /// The hook that feeds the Agents tab: where it is registered, and one
@@ -216,9 +220,47 @@ struct SettingsView: View {
                 }
             }
             .disabled(hooks.busy)
+            if t3.isInstalled || t3.isConnected { t3Row }
         } header: {
             Text(localized("Agents"))
         }
+    }
+
+    /// T3 Code needs no hook: it hands out a key, and its threads follow.
+    private var t3Row: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: "T3 Code")
+                Text(t3Message)
+                    .font(.system(size: 11))
+                    .foregroundStyle(t3.problem == nil ? Color.secondary : Color.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            if t3.isConnected {
+                Text(T3Format.status(t3.status))
+                    .font(.system(size: 11))
+                    .foregroundStyle(t3.status == .expired || t3.status == .incompatible ? Color.orange : Color.secondary)
+                Button(localized("Disconnect")) { t3.disconnect() }
+            }
+            if !t3.isConnected || t3.status == .expired {
+                Button(localized("Connect")) {
+                    t3.connect()
+                    if let index = tabManager.configs.firstIndex(where: { $0.id == .agents }) {
+                        tabManager.configs[index].isEnabled = true
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .disabled(t3.busy)
+    }
+
+    private var t3Message: String {
+        if let problem = t3.problem { return T3Format.problem(problem) }
+        return t3.isConnected
+            ? localized("Threads show in the Agents tab, and can be answered there.")
+            : localized("Gets a key from T3 Code that reads threads and answers them. You can revoke it there too.")
     }
 
     private var hooksMessage: String {

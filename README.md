@@ -79,6 +79,16 @@ Closed, the notch keeps a thin live activity: how many agents are at work, and a
   <img src="docs/assets/island.jpg" width="560" alt="The collapsed notch showing one agent waiting and two working">
 </p>
 
+### T3 Code
+
+Press **Connect** next to T3 Code in Preferences and its threads join the stage, whichever provider runs them. From the notch you can:
+
+- allow or deny what a thread asks, for once or for the session;
+- answer its questions, by choice or in your own words;
+- send the next message, stop a turn, or open the thread in T3 Code.
+
+A thread and the Claude Code or Codex session under it show as one agent. VoidBar gets its own key from the `t3` command, limited to reading and operating threads, and talks only to the server on this Mac. **Disconnect** revokes the key. VoidBar is not affiliated with T3 Code.
+
 <details>
 <summary><strong>Set up the agent hooks</strong></summary>
 

@@ -2,7 +2,8 @@ import SwiftUI
 
 /// One coding agent as a small figure whose head is its tool's own mark: the
 /// ray burst for Claude, spinning faster the harder it works, and a hexagon
-/// with a prompt for a face for Codex. Below the head a small body acts out
+/// with a prompt for a face for Codex. A thread of T3 Code wears the mark of
+/// the provider that runs it, on a suit of its own colour. Below the head a small body acts out
 /// the state — typing at a laptop, hand up while thinking, waving when it
 /// needs you, arms out when it is done, head down when idle.
 ///
@@ -10,6 +11,8 @@ import SwiftUI
 /// (seconds), so a stage of several figures costs one timeline.
 struct AgentFigure: View {
     let source: AgentSource
+    /// The provider under a T3 Code thread, whose mark is the head.
+    var mark: AgentSource? = nil
     let state: AgentState
     /// Seconds from the stage's clock; 0 holds every figure still.
     let t: Double
@@ -136,8 +139,8 @@ struct AgentFigure: View {
 
     @ViewBuilder
     private func head(phase: Double) -> some View {
-        switch source {
-        case .codex: codexHead(phase: phase)
+        switch mark ?? source {
+        case .codex, .t3: codexHead(phase: phase)
         case .claudeCLI, .claudeApp: claudeHead(phase: phase)
         }
     }
@@ -158,7 +161,7 @@ struct AgentFigure: View {
     private func claudeHead(phase: Double) -> some View {
         let spin = poke != nil ? 0 : phase * raySpeed * 360
         let breathe = state == .waiting ? 1 + 0.08 * sin(phase * 8) : (state == .working ? 1 + 0.03 * sin(phase * 12) : 1)
-        return BrandMark(source: source)
+        return BrandMark(source: mark ?? source)
             .frame(width: 44, height: 44)
             .rotationEffect(.degrees(spin))
             .scaleEffect(breathe)
@@ -176,7 +179,7 @@ struct AgentFigure: View {
         case .waiting: bounce = 0; rock = sin(phase * 7) * 8
         default: bounce = 0; rock = 0
         }
-        return BrandMark(source: source)
+        return BrandMark(source: mark ?? source)
             .frame(width: 44, height: 44)
             .rotationEffect(.degrees(rock))
             .offset(y: bounce)
@@ -295,6 +298,7 @@ struct AgentFigure: View {
         case .claudeCLI: return Color(red: 0.85, green: 0.47, blue: 0.34)
         case .claudeApp: return Color(red: 0.93, green: 0.72, blue: 0.4)
         case .codex: return Color(red: 0.55, green: 0.6, blue: 0.7)
+        case .t3: return Color(red: 0.6, green: 0.48, blue: 0.95)
         }
     }
 }

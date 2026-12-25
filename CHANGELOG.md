@@ -6,6 +6,7 @@ All notable changes to VoidBar are documented in this file. Versions before 0.6.
 
 ### Added
 
+- T3 Code: connect it in Preferences and its threads join the Agents tab. Allow or deny requests, answer questions, send the next message, stop a turn, or open the thread in T3 Code, all from the notch. A thread and the Claude Code or Codex session under it show as one agent.
 - A New Year look, from 15 December to 14 January: cubes of snow behind the panel, a string of lights along its edge, and, when there is room beside the agents, the days left until the new year in the Overview. In the last hour of the year the clock counts down, and at midnight it shows the new year with fireworks. Switch it off in Preferences, under Appearance.
 
 ## [0.8.1] - 2026-12-22

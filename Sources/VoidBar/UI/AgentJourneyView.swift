@@ -32,7 +32,7 @@ struct AgentJourneyView: View {
 
     private func hero(_ state: AgentState) -> some View {
         VStack(spacing: 4) {
-            AgentFigure(source: session.source, state: state, t: t, scale: 1.12)
+            AgentFigure(source: session.source, mark: session.t3?.mark, state: state, t: t, scale: 1.12)
                 .padding(.leading, 22)
             Text(session.project ?? localized("Unknown project"))
                 .font(Theme.display(12))

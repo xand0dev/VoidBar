@@ -316,7 +316,7 @@ struct NotchContentView: View {
         case .usage:
             UsagePane(usage: vm.usage)
         case .agents:
-            AgentsPane(agents: vm.agents)
+            AgentsPane(agents: vm.agents, wantsKeyboard: $vm.wantsKeyboard)
         }
     }
 }

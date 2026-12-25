@@ -66,6 +66,8 @@ final class AgentActivityStore: ObservableObject {
     @Published private(set) var hooksInstalled = AgentActivityFiles.feedExists
     /// Permissions that can be answered from the notch, oldest first.
     @Published private(set) var asks: [AgentAsk] = []
+    /// The T3 Code connection behind some of the sessions.
+    let t3 = T3CodeStore.shared
     /// The session whose journey is open in the Agents tab.
     @Published var focusedID: String?
 
@@ -75,6 +77,8 @@ final class AgentActivityStore: ObservableObject {
     private var lastRolloutScan = Date.distantPast
     private var timer: Timer?
     private var askServer: AgentAskServer?
+    private var hookAsks: [AgentAsk] = []
+    private var t3Changes: AnyCancellable?
     #if DEBUG
     private var showsDemo = false
     #endif
@@ -88,10 +92,21 @@ final class AgentActivityStore: ObservableObject {
         if answersAsks {
             let path = tail.url.deletingLastPathComponent().appendingPathComponent("ask.sock").path
             let server = AgentAskServer(path: path) { [weak self] asks in
-                DispatchQueue.main.async { self?.asks = asks }
+                DispatchQueue.main.async {
+                    self?.hookAsks = asks
+                    self?.collectAsks()
+                }
             }
             if server.start() { askServer = server }
         }
+        t3Changes = t3.$update.dropFirst().sink { [weak self] _ in
+            // After the property has its new value.
+            DispatchQueue.main.async {
+                self?.collectAsks()
+                self?.tick()
+            }
+        }
+        t3.start()
         tick()
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -106,18 +121,38 @@ final class AgentActivityStore: ObservableObject {
         timer = nil
         askServer?.stop()
         askServer = nil
+        t3Changes = nil
+        t3.stop()
+        hookAsks = []
         asks = []
     }
 
+    /// The hook's requests and T3 Code's. A thread's request also reaches the
+    /// hook; that copy is let go, so the same question is asked once.
+    private func collectAsks() {
+        #if DEBUG
+        if showsDemo { return }
+        #endif
+        let owned = t3.update.owned
+        for ask in hookAsks where owned.contains(ask.sessionID) { askServer?.release(ask.id) }
+        let all = hookAsks.filter { !owned.contains($0.sessionID) } + t3.update.asks
+        if asks != all { asks = all }
+    }
+
     func answer(_ ask: AgentAsk, _ answer: AgentAskServer.Answer) {
+        if let request = ask.t3 {
+            t3.decide(request, answer == .allow ? .accept : .decline)
+            return
+        }
         askServer?.answer(ask.id, answer)
         // Gone from the notch at once; the server confirms a moment later.
+        hookAsks.removeAll { $0.id == ask.id }
         asks.removeAll { $0.id == ask.id }
     }
 
     /// Requests whose session has moved on were answered in Claude Code.
     private func releaseSettledAsks() {
-        for ask in asks {
+        for ask in hookAsks {
             guard let session = sessions.first(where: { $0.id == ask.agentID }),
                   session.recordedState != .waiting,
                   session.lastEventAt > ask.receivedAt.addingTimeInterval(0.5) else { continue }
@@ -136,12 +171,13 @@ final class AgentActivityStore: ObservableObject {
         let tail = self.tail
         let scanRollouts = Date().timeIntervalSince(lastRolloutScan) > 5
         let previousRollouts = rollouts
+        let threads = t3.update.sessions, owned = t3.update.owned
         queue.async {
             let now = Date()
             tail.poll()
             tail.prune(now: now)
             let rollouts = scanRollouts ? CodexRolloutActivity.recent(now: now) : previousRollouts
-            let visible = tail.feed.visible(at: now, extra: rollouts)
+            let visible = tail.feed.visible(at: now, extra: rollouts, threads: threads, owned: owned)
             let exists = FileManager.default.fileExists(atPath: tail.url.path)
             DispatchQueue.main.async {
                 self.ticking = false

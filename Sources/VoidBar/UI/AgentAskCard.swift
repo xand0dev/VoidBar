@@ -6,6 +6,8 @@ struct AgentAskCard: View {
     let ask: AgentAsk
     let project: String
     let others: Int
+    /// The thread it belongs to, for requests of T3 Code.
+    var link: T3Link?
     let answer: (AgentAskServer.Answer) -> Void
 
     /// Off for a moment after a request appears, so a click meant for the
@@ -16,7 +18,9 @@ struct AgentAskCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "hand.raised.fill").foregroundStyle(Theme.warning)
-                Text(localized("%1$@ wants to use %2$@", project, ask.tool))
+                Text(ask.tool.isEmpty
+                     ? localized("%@ needs you", project)
+                     : localized("%1$@ wants to use %2$@", project, ask.tool))
                     .foregroundStyle(Theme.primary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -25,7 +29,7 @@ struct AgentAskCard: View {
 
             ScrollView {
                 // Escapes would hide what a command really does.
-                Text(verbatim: Self.visible(ask.text))
+                Text(verbatim: ask.text.isEmpty ? localized("This one can only be answered in T3 Code.") : Self.visible(ask.text))
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(Theme.primary)
                     .textSelection(.enabled)
@@ -36,8 +40,22 @@ struct AgentAskCard: View {
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(0.07)))
 
             HStack(spacing: 8) {
-                button(localized("Deny"), .deny, fill: Color.white.opacity(0.14), text: Theme.primary)
-                button(localized("Allow"), .allow, fill: Color.white.opacity(0.92), text: .black)
+                if let request = ask.t3 {
+                    if case .approval(let decisions) = request.kind {
+                        ForEach(decisions, id: \.self) { decision in
+                            AgentPill(title: Self.title(decision), prominent: decision == .accept) {
+                                if armed { withAnimation(.snappy) { T3CodeStore.shared.decide(request, decision) } }
+                            }
+                            .opacity(armed ? 1 : 0.5)
+                        }
+                        openButton(request, compact: true)
+                    } else {
+                        openButton(request, compact: false)
+                    }
+                } else {
+                    button(localized("Deny"), .deny, fill: Color.white.opacity(0.14), text: Theme.primary)
+                    button(localized("Allow"), .allow, fill: Color.white.opacity(0.92), text: .black)
+                }
                 Spacer(minLength: 0)
                 if others > 0 {
                     Text(localized("%d more waiting", others))
@@ -50,6 +68,34 @@ struct AgentAskCard: View {
             armed = false
             try? await Task.sleep(for: .milliseconds(600))
             if !Task.isCancelled { armed = true }
+        }
+    }
+
+    private static func title(_ decision: T3Ask.Decision) -> String {
+        switch decision {
+        case .decline: return localized("Deny")
+        case .accept: return localized("Allow")
+        case .acceptForSession: return localized("Allow for session")
+        }
+    }
+
+    @ViewBuilder
+    private func openButton(_ request: T3Ask, compact: Bool) -> some View {
+        if compact {
+            Button { T3CodeStore.open(request.threadID, link: link) } label: {
+                Image(systemName: "arrow.up.forward.app")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.secondary)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Theme.surface))
+            }
+            .buttonStyle(.plain)
+            .help(localized("Open in T3 Code"))
+            .accessibilityLabel(localized("Open in T3 Code"))
+        } else {
+            AgentPill(title: localized("Open in T3 Code"), prominent: true) {
+                T3CodeStore.open(request.threadID, link: link)
+            }
         }
     }
 
