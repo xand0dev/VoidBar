@@ -1,0 +1,5 @@
+/* What macOS shows when it asks for a permission. English is in Info.plist. */
+"NSAppleEventsUsageDescription" = "VoidBar читає назву поточного треку та керує відтворенням у Apple Music і Spotify.";
+"NSCalendarsFullAccessUsageDescription" = "VoidBar показує найближчі зустрічі та кнопку, щоб приєднатися до них.";
+"NSCalendarsUsageDescription" = "VoidBar показує найближчі зустрічі та кнопку, щоб приєднатися до них.";
+"NSAudioCaptureUsageDescription" = "VoidBar змінює гучність окремих програм: пропускає їхній звук до ваших динаміків на заданому рівні. Нічого не записується й не зберігається.";

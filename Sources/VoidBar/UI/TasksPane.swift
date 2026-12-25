@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TasksPane: View {
     @ObservedObject var store: TickTickStore
+    let openPreferences: () -> Void
 
     var body: some View {
         Group {
@@ -9,8 +10,24 @@ struct TasksPane: View {
                 ProgressView()
                     .controlSize(.small)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let error = store.errorMessage {
-                EmptyState(symbol: "checklist", title: localized("TickTick is not connected"), message: error)
+            } else if !store.isConnected {
+                VStack(spacing: 0) {
+                    EmptyState(
+                        symbol: "checklist",
+                        title: localized("TickTick is not connected"),
+                        message: localized("Paste its calendar link in Preferences.")
+                    )
+                    Button(localized("Preferences..."), action: openPreferences)
+                        .buttonStyle(PillButtonStyle(prominent: true))
+                        .padding(.bottom, 14)
+                }
+            } else if store.tasks.isEmpty, let error = store.errorMessage {
+                VStack(spacing: 0) {
+                    EmptyState(symbol: "exclamationmark.triangle", title: localized("Tasks did not load"), message: error)
+                    Button(localized("Retry")) { Task { await store.fetchTasks() } }
+                        .buttonStyle(PillButtonStyle())
+                        .padding(.bottom, 14)
+                }
             } else if store.tasks.isEmpty {
                 EmptyState(symbol: "checkmark.circle", title: localized("All done for today!"))
             } else {
@@ -36,8 +53,10 @@ struct TasksPane: View {
         HStack(spacing: 8) {
             Image(systemName: "checklist")
                 .font(.system(size: 9, weight: .semibold))
-            Text(verbatim: "TickTick")
+            Text(store.errorMessage ?? "TickTick")
                 .font(Theme.caption)
+                .foregroundStyle(store.errorMessage == nil ? Theme.tertiary : Theme.warning)
+                .lineLimit(1)
             Spacer()
             Button {
                 Task { await store.fetchTasks() }

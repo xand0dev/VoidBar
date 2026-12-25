@@ -67,6 +67,7 @@ final class NowPlayingFeed {
             return
         }
 
+        buffer.removeAll()
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
         task.arguments = [
@@ -83,8 +84,16 @@ final class NowPlayingFeed {
 
         output.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let chunk = handle.availableData
-            guard !chunk.isEmpty else { return }
-            Task { @MainActor in self?.consume(chunk) }
+            guard !chunk.isEmpty else {
+                // End of file. The handler would be called again at once,
+                // forever, and keep a core busy with nothing.
+                handle.readabilityHandler = nil
+                return
+            }
+            // The main queue keeps the chunks of one line in order.
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.consume(chunk) }
+            }
         }
 
         task.terminationHandler = { [weak self] _ in
@@ -125,8 +134,8 @@ final class NowPlayingFeed {
 
     private func write(_ line: String) {
         guard let input, let data = (line + "\n").data(using: .utf8) else { return }
-        // The helper can die between our check and the write; a broken pipe
-        // would raise SIGPIPE-flavoured NSException from FileHandle.
+        // The helper can die between our check and the write. SIGPIPE is
+        // ignored at launch, so that is an error here and not the end of us.
         do {
             try input.write(contentsOf: data)
         } catch {

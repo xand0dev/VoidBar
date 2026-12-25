@@ -142,7 +142,7 @@ Five-hour and weekly windows for every Claude account signed in on this Mac and 
 | <img src="docs/assets/timer.jpg" alt="Timer tab"> **Focus timer** — 5, 10, 25 and 50-minute sessions with a daily count. | <img src="docs/assets/translate.jpg" alt="Translate tab"> **Translate** — Apple's Translation framework, no custom cloud. |
 | <img src="docs/assets/calendar.jpg" alt="Calendar tab"> **Calendar** — next meetings with safe one-click links for Meet, Zoom, Teams and more. | <img src="docs/assets/weather.jpg" alt="Weather tab"> **Weather** — now, the day's range and the next hours via Open-Meteo. |
 | <img src="docs/assets/notes.jpg" alt="Notes tab"> **Notes** — a persistent scratchpad. | <img src="docs/assets/snippets.jpg" alt="Snippets tab"> **Snippets** — searchable reusable text in a human-editable JSON file. |
-| <img src="docs/assets/tasks.jpg" alt="Tasks tab"> **Tasks** — TickTick tasks from your private iCal subscription. | <img src="docs/assets/monitor.jpg" alt="Monitor tab"> **Monitor** — CPU, memory and network at a glance. |
+| <img src="docs/assets/tasks.jpg" alt="Tasks tab"> **Tasks** — TickTick tasks. Paste its private calendar link in **Preferences → TickTick**. | <img src="docs/assets/monitor.jpg" alt="Monitor tab"> **Monitor** — CPU, memory and network at a glance. |
 
 Also: a **teleprompter**, a **keep-awake** switch in the header, English and Ukrainian localization, launch at login, customizable tab order, and a menu bar entry for Macs without a notch.
 

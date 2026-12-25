@@ -134,24 +134,14 @@ struct DynamicIslandView: View {
 /// that breathes when one of them needs you.
 private struct AgentIslandGlyph: View {
     let waiting: Bool
-    @State private var breathe = false
 
     var body: some View {
-        Group {
-            if waiting {
-                Image(systemName: "hand.raised.fill")
-                    .foregroundStyle(Theme.warning)
-                    .scaleEffect(breathe ? 1.12 : 0.9)
-                    .opacity(breathe ? 1 : 0.7)
-                    .onAppear {
-                        withAnimation(.easeInOut(duration: 0.8).repeatForever()) { breathe = true }
-                    }
-            } else {
-                Image(systemName: "circle.hexagonpath")
-                    .foregroundStyle(AgentFormat.tint(.working))
-                    .symbolEffect(.rotate, options: .repeat(.continuous))
-            }
-        }
-        .font(.system(size: 12, weight: .semibold))
+        MovingSymbol(
+            name: waiting ? "hand.raised.fill" : "circle.hexagonpath",
+            color: waiting ? Theme.warning : AgentFormat.tint(.working),
+            size: 12,
+            motion: waiting ? .breathing : .turning
+        )
+        .fixedSize()
     }
 }

@@ -71,7 +71,7 @@ enum AgentsSnapshot {
         settings.isReleasedWhenClosed = false
         settings.appearance = NSAppearance(named: .darkAqua)
         if let vm = windows.first?.vm {
-            settings.contentView = NSHostingView(rootView: SettingsView(tabManager: vm.tabManager))
+            settings.contentView = NSHostingView(rootView: SettingsView(tabManager: vm.tabManager, tickTick: TickTickStore(defaults: UserDefaults(suiteName: "dev.xand0.VoidBar.snapshot") ?? .standard)))
             settings.alphaValue = 0.01
             settings.orderFrontRegardless()
             windows.append(("settings", settings, vm))

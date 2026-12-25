@@ -286,12 +286,6 @@ struct AgentFigure: View {
 
     // MARK: Helpers
 
-    /// Open most of the time; a quick blink every few seconds.
-    private static func blink(_ phase: Double) -> CGFloat {
-        let cycle = phase.truncatingRemainder(dividingBy: 3.7)
-        return cycle < 0.12 ? 0.15 : 1
-    }
-
     /// Each tool's suit colour.
     static func suit(_ source: AgentSource) -> Color {
         switch source {
@@ -311,28 +305,6 @@ struct AgentEmblem: View {
     var body: some View { BrandMark(source: source) }
 }
 
-/// A burst of rounded rays from a centre.
-struct RayBurst: Shape {
-    var rays: Int
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let outer = min(rect.width, rect.height) / 2
-        for index in 0..<rays {
-            let angle = Double(index) / Double(rays) * 2 * .pi
-            let length = outer * (index.isMultiple(of: 2) ? 1 : 0.78)
-            let end = CGPoint(x: center.x + CGFloat(cos(angle)) * length, y: center.y + CGFloat(sin(angle)) * length)
-            path.move(to: center)
-            path.addLine(to: end)
-        }
-        return path.strokedPath(.init(lineWidth: outer * 0.26, lineCap: .round))
-    }
-}
-
-
-
-/// "^": a closed, smiling eye.
 struct Hexagon: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -344,15 +316,6 @@ struct Hexagon: Shape {
             corner == 0 ? path.move(to: point) : path.addLine(to: point)
         }
         path.closeSubpath()
-        return path
-    }
-}
-
-struct HappyEye: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.maxY), control: CGPoint(x: rect.midX, y: rect.minY - rect.height))
         return path
     }
 }

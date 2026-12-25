@@ -210,10 +210,12 @@ final class SoundStore: ObservableObject {
         let mutedApps = Set(defaults.stringArray(forKey: mutedKey) ?? [])
         let now = Date()
         let own = Bundle.main.bundleIdentifier
+        // Asked once per refresh, not once per process.
+        let regular = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
 
         var groups: [String: AppAudio] = [:]
         for process in AudioHAL.processes() {
-            guard let owner = Self.owner(of: process), owner.id != own else { continue }
+            guard let owner = Self.owner(of: process, among: regular), owner.id != own else { continue }
             if process.isPlaying { lastHeard[owner.id] = now }
             var group = groups[owner.id] ?? AppAudio(
                 id: owner.id, name: owner.name, icon: owner.icon, isPlaying: false, processObjects: [],
@@ -238,8 +240,10 @@ final class SoundStore: ObservableObject {
     /// The app a sound-producing process belongs to. Browsers and Electron
     /// apps play sound from helper processes; those fold into the app whose
     /// bundle ID prefixes theirs, and WebKit's into Safari.
-    static func owner(of process: AudioHAL.AudioProcess) -> (id: String, name: String, icon: NSImage?)? {
-        let regular = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+    static func owner(
+        of process: AudioHAL.AudioProcess,
+        among regular: [NSRunningApplication]
+    ) -> (id: String, name: String, icon: NSImage?)? {
         if let app = NSRunningApplication(processIdentifier: process.pid),
            app.activationPolicy == .regular, let id = app.bundleIdentifier {
             return (id, app.localizedName ?? id, app.icon)

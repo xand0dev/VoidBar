@@ -16,16 +16,21 @@ final class TimerStore: ObservableObject {
     @Published var completedToday: Int = 0
     
     private var timer: Timer?
+    /// When the running session ends. The clock is read, not counted: ticks
+    /// stop while the Mac sleeps and arrive late when it is busy.
+    private var endsAt: Date?
+    private let defaults: UserDefaults
     private var lastCompletionDate: Date?
 
     var formattedTime: String {
-        let minutes = Int(timeRemaining) / 60
-        let seconds = Int(timeRemaining) % 60
+        let total = Int(timeRemaining.rounded(.up))
+        let minutes = total / 60
+        let seconds = total % 60
         return String(format: "%02d:%02d", minutes, seconds)
     }
     
-    init() {
-        let defaults = UserDefaults.standard
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         completedToday = defaults.integer(forKey: "pomodoroCompletedToday")
         if let lastDate = defaults.object(forKey: "pomodoroLastDate") as? Date {
             lastCompletionDate = lastDate
@@ -33,21 +38,28 @@ final class TimerStore: ObservableObject {
         checkNewDay()
     }
 
-    func start() {
+    func start(now: Date = Date()) {
+        guard state != .running else { return }
         checkNewDay()
         requestNotificationAccess()
         if state == .idle {
             timeRemaining = selectedDuration
         }
         state = .running
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.tick()
-            }
+        endsAt = now.addingTimeInterval(timeRemaining)
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
+        timer.tolerance = 0.05
+        // `.common`, so an open menu does not freeze the countdown.
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
-    func pause() {
+    func pause(now: Date = Date()) {
+        guard state == .running else { return }
+        if let endsAt { timeRemaining = max(0, endsAt.timeIntervalSince(now)) }
+        endsAt = nil
         state = .paused
         timer?.invalidate()
         timer = nil
@@ -55,6 +67,7 @@ final class TimerStore: ObservableObject {
 
     func reset() {
         state = .idle
+        endsAt = nil
         timer?.invalidate()
         timer = nil
         timeRemaining = selectedDuration
@@ -67,10 +80,13 @@ final class TimerStore: ObservableObject {
         }
     }
 
-    private func tick() {
-        guard state == .running else { return }
-        if timeRemaining > 0 {
-            timeRemaining -= 1
+    func tick(now: Date = Date()) {
+        guard state == .running, let endsAt else { return }
+        let left = endsAt.timeIntervalSince(now)
+        // Less than half a tick away is now: waiting for the next one would
+        // announce the end a second late.
+        if left > 0.5 {
+            timeRemaining = left.rounded()
         } else {
             finish()
         }
@@ -80,8 +96,6 @@ final class TimerStore: ObservableObject {
         checkNewDay()
         completedToday += 1
         lastCompletionDate = Date()
-        
-        let defaults = UserDefaults.standard
         defaults.set(completedToday, forKey: "pomodoroCompletedToday")
         defaults.set(lastCompletionDate, forKey: "pomodoroLastDate")
         
@@ -89,7 +103,12 @@ final class TimerStore: ObservableObject {
         deliverCompletionNotification()
     }
 
+    /// Notifications need an app bundle; tests run without one, and asking
+    /// there is a crash rather than an error.
+    private var canNotify: Bool { Bundle.main.bundleIdentifier != nil && Bundle.main.bundleURL.pathExtension == "app" }
+
     private func requestNotificationAccess() {
+        guard canNotify else { return }
         Task {
             _ = try? await UNUserNotificationCenter.current()
                 .requestAuthorization(options: [.alert, .sound])
@@ -97,9 +116,10 @@ final class TimerStore: ObservableObject {
     }
 
     private func deliverCompletionNotification() {
+        guard canNotify else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Pomodoro Finished"
-        content.body = "Time to take a break! You have completed \(completedToday) today."
+        content.title = localized("Focus session finished")
+        content.body = localized("Time for a break. Finished today: %d", completedToday)
         content.sound = .default
 
         let request = UNNotificationRequest(
@@ -112,12 +132,24 @@ final class TimerStore: ObservableObject {
         }
     }
     
-    private func checkNewDay() {
+    /// Also called when the tab is shown, so yesterday's count does not greet
+    /// the morning.
+    func checkNewDay() {
         guard let lastDate = lastCompletionDate else { return }
         if !Calendar.current.isDateInToday(lastDate) {
             completedToday = 0
-            let defaults = UserDefaults.standard
             defaults.set(0, forKey: "pomodoroCompletedToday")
         }
     }
 }
+
+#if DEBUG
+extension TimerStore {
+    /// Capture-only: an invented count, dated now so it is neither reset nor
+    /// saved. See `DemoCapture`.
+    func showDemo(completedToday count: Int) {
+        lastCompletionDate = Date()
+        completedToday = count
+    }
+}
+#endif

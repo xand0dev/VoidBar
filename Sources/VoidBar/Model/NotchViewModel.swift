@@ -83,6 +83,8 @@ final class NotchViewModel: ObservableObject {
         didSet {
             if isOpen != oldValue {
                 HapticManager.play(.alignment)
+                updateMonitor()
+                if isOpen, tab == .timer { timer.checkNewDay() }
             }
         }
     }
@@ -98,6 +100,8 @@ final class NotchViewModel: ObservableObject {
             // Do not make that request merely because the app launched; the
             // first visit to the pane is the user's explicit opt-in.
             if tab == .weather { weather.start() }
+            if tab == .timer { timer.checkNewDay() }
+            updateMonitor()
             // The snippets file is edited from outside the app, so it is read
             // on the way in rather than held from launch.
             if tab == .snippets { snippets.reload() }
@@ -119,7 +123,8 @@ final class NotchViewModel: ObservableObject {
     /// no such thing as a panel that shows a field but cannot receive a key.
     @Published var wantsKeyboard = false
 
-    let geometry: NotchGeometry
+    /// Changes when the panel moves to another display.
+    @Published var geometry: NotchGeometry
     let media: MediaController
     let shelf: ShelfStore
     let clipboard: ClipboardStore
@@ -140,6 +145,7 @@ final class NotchViewModel: ObservableObject {
     let caffeine: CaffeineStore
 
     private var cancellables = Set<AnyCancellable>()
+    private var diskObserver: Any?
 
     init(geometry: NotchGeometry) {
         self.geometry = geometry
@@ -244,7 +250,7 @@ final class NotchViewModel: ObservableObject {
         // Only picks up where it left off if access was granted earlier; it
         // never prompts on its own.
         calendar.start()
-        monitor.start()
+        if tab == .weather { weather.start() }
         sound.start()
         agents.start()
 
@@ -260,16 +266,30 @@ final class NotchViewModel: ObservableObject {
         clipboard.onImage = { [weak self] png in
             guard let self, let url = ScreenshotVault.save(png) else { return }
             self.shelf.add([url])
-            self.tab = .shelf
+            // The next opening shows it. An open panel stays where it is: the
+            // copy may well have been made in the middle of typing a note.
+            if !self.isOpen, self.tabManager.activeTabs.contains(.shelf) { self.tab = .shelf }
         }
         clipboard.start()
+        diskObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didMountNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.shelf.diskMounted() }
+        }
+    }
+
+    /// The load is measured only while somebody is looking at it.
+    private func updateMonitor() {
+        monitor.setActive(isOpen && tab == .monitor)
     }
 
     func stop() {
+        if let diskObserver { NSWorkspace.shared.notificationCenter.removeObserver(diskObserver) }
+        diskObserver = nil
         media.stop()
         clipboard.stop()
         calendar.stop()
-        monitor.stop()
+        monitor.setActive(false)
         agents.stop()
         // Taps go with the app anyway; stopping them first is just tidier.
         sound.stop()

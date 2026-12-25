@@ -64,11 +64,9 @@ struct MonitorPane: View {
     }
 
     private func formatSpeed(_ bytesPerSecond: Double) -> String {
-        let kbps = bytesPerSecond / 1024
-        if kbps > 1024 {
-            return String(format: "%.1f MB/s", kbps / 1024)
-        } else {
-            return String(format: "%.0f KB/s", kbps)
-        }
+        let kilobytes = bytesPerSecond / 1024
+        return kilobytes >= 1000
+            ? localized("%.1f MB/s", kilobytes / 1024)
+            : localized("%.0f KB/s", kilobytes)
     }
 }

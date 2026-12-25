@@ -25,7 +25,7 @@ final class NoteStore: ObservableObject {
     /// choice survives the pane being unmounted with the panel.
     @Published var selected: Note.ID?
 
-    private static let file: URL = {
+    nonisolated static let file: URL = {
         let fm = FileManager.default
         let folder = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("VoidBar", isDirectory: true)
@@ -33,18 +33,15 @@ final class NoteStore: ObservableObject {
         return folder.appendingPathComponent("notes.json")
     }()
     
-    static func enforcePermissions() {
-        let attributes: [FileAttributeKey: Any] = [.posixPermissions: 0o600]
-        try? FileManager.default.setAttributes(attributes, ofItemAtPath: file.path)
-    }
-
+    private let url: URL
     private var saveWork: DispatchWorkItem?
     #if DEBUG
     /// Set by `showDemo`: demo notes must never replace the real file.
     fileprivate(set) var showsDemo = false
     #endif
 
-    init() {
+    init(file: URL = NoteStore.file) {
+        url = file
         load()
     }
 
@@ -87,9 +84,14 @@ final class NoteStore: ObservableObject {
     // MARK: - Persistence
 
     private func load() {
-        guard let data = try? Data(contentsOf: Self.file),
-              let stored = try? JSONDecoder().decode([Note].self, from: data) else { return }
-        notes = stored
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        do {
+            notes = try JSONDecoder().decode([Note].self, from: Data(contentsOf: url))
+        } catch {
+            // The next save would replace the file; what is in it is kept.
+            NSLog("VoidBar: notes.json is not readable: \(error.localizedDescription)")
+            UserFiles.setAside(url)
+        }
         selected = notes.first?.id
     }
 
@@ -115,8 +117,8 @@ final class NoteStore: ObservableObject {
         saveWork?.cancel()
         saveWork = nil
         do {
-            try JSONEncoder().encode(notes).write(to: Self.file, options: .atomic)
-            Self.enforcePermissions()
+            try JSONEncoder().encode(notes).write(to: url, options: .atomic)
+            UserFiles.restrict(url)
         } catch {
             NSLog("VoidBar: cannot write notes.json: \(error.localizedDescription)")
         }

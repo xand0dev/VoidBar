@@ -248,8 +248,8 @@ struct AgentJourneyView: View {
     /// "42m", "1h 05m", "12s".
     static func duration(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds))
-        if total < 60 { return "\(total)s" }
+        if total < 60 { return localized("%ds", total) }
         let hours = total / 3600, minutes = (total % 3600) / 60
-        return hours > 0 ? String(format: "%dh %02dm", hours, minutes) : "\(minutes)m"
+        return hours > 0 ? localized("%dh %02dm", hours, minutes) : localized("%dm", minutes)
     }
 }

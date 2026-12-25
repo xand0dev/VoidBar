@@ -88,11 +88,9 @@
 
 /* Usage limits */
 "Usage" = "Usage";
-"5 hours" = "5 hours";
 "Week" = "Week";
 "Copied" = "Copied";
 "Copy setup" = "Copy setup";
-"Paste it into ~/.claude/settings.json." = "Paste it into ~/.claude/settings.json.";
 "No Codex session yet. Limits appear after the first response." = "No Codex session yet. Limits appear after the first response.";
 "Window has reset" = "Window has reset";
 "Resets in %@" = "Resets in %@";
@@ -145,17 +143,11 @@
 "Overview" = "Overview";
 "Now playing" = "Now playing";
 "Next" = "Next";
-"Connect in Calendar" = "Connect in Calendar";
-"Open Weather to turn it on" = "Open Weather to turn it on";
-"5-hour limits" = "5-hour limits";
-"Last copied" = "Last copied";
 
 /* Overview widgets */
 "AI limits" = "AI limits";
 "Latest note" = "Latest note";
 "Next meeting" = "Next meeting";
-"Nothing to show yet" = "Nothing to show yet";
-"Widgets appear for the tabs you use once they have something to show." = "Widgets appear for the tabs you use once they have something to show.";
 "Its tab is off" = "Its tab is off";
 "Drag to set the order. A widget shows only while its tab is on and it has something to show; Now playing takes the large card." = "Drag to set the order. A widget shows only while its tab is on and it has something to show; Now playing takes the large card.";
 
@@ -178,8 +170,6 @@
 "The panel itself stays black so it blends into the notch. With System Settings → Accessibility → Reduce motion on, animations stay off." = "The panel itself stays black so it blends into the notch. With System Settings → Accessibility → Reduce motion on, animations stay off.";
 
 /* Usage freshness */
-"Updates when you use Claude Code in the terminal (claude CLI)." = "Updates when you use Claude Code in the terminal (claude CLI).";
-"Updates after your next Codex response." = "Updates after your next Codex response.";
 
 /* Claude account refresh */
 "Sign in to Claude Code in the terminal first (run claude)." = "Sign in to Claude Code in the terminal first (run claude).";
@@ -188,8 +178,6 @@
 "Claude's usage service answered %d." = "Claude's usage service answered %d.";
 "Claude's usage service sent something VoidBar could not read." = "Claude's usage service sent something VoidBar could not read.";
 "Could not reach Claude's usage service." = "Could not reach Claude's usage service.";
-"Press ↻ to refresh from your Claude account." = "Press ↻ to refresh from your Claude account.";
-"Status line numbers can be hours old. Press ↻ to read them from your Claude account." = "Status line numbers can be hours old. Press ↻ to read them from your Claude account.";
 "Refresh from your Claude account" = "Refresh from your Claude account";
 "Read Codex's logs again" = "Read Codex's logs again";
 "Press ↻ to read Pro and Max limits from your Claude account, or add VoidBar as the Claude Code status line." = "Press ↻ to read Pro and Max limits from your Claude account, or add VoidBar as the Claude Code status line.";
@@ -210,7 +198,6 @@
 /* Keep awake */
 "Mac is kept awake — click to allow sleep" = "Mac is kept awake — click to allow sleep";
 "Keep the Mac awake" = "Keep the Mac awake";
-"Scroll to change, click to mute" = "Scroll to change, click to mute";
 "Click to mute, scroll to change" = "Click to mute, scroll to change";
 
 /* Agents */
@@ -245,15 +232,8 @@
 "No agents running" = "No agents running";
 "Claude Code and Codex sessions show up here as soon as they start working." = "Claude Code and Codex sessions show up here as soon as they start working.";
 "Unknown project" = "Unknown project";
-"log" = "log";
-"Read from Codex's logs: trust the hook with /hooks in Codex for live detail." = "Read from Codex's logs: trust the hook with /hooks in Codex for live detail.";
 "Needs your input" = "Needs your input";
 "subagent" = "subagent";
-"WORKING" = "WORKING";
-"THINKING" = "THINKING";
-"NEEDS YOU" = "NEEDS YOU";
-"DONE" = "DONE";
-"IDLE" = "IDLE";
 "Working" = "Working";
 "Thinking" = "Thinking";
 "Needs you" = "Needs you";
@@ -261,7 +241,6 @@
 "Idle" = "Idle";
 "Open on hover" = "Open on hover";
 "Off: click the notch to open it. Dragging a file onto the notch always opens it." = "Off: click the notch to open it. Dragging a file onto the notch always opens it.";
-"Same account as %@" = "Same account as %@";
 
 /* Agent journey */
 "Prompts" = "Prompts";
@@ -320,3 +299,27 @@
 "Disconnect" = "Disconnect";
 "Threads show in the Agents tab, and can be answered there." = "Threads show in the Agents tab, and can be answered there.";
 "Gets a key from T3 Code that reads threads and answers them. You can revoke it there too." = "Gets a key from T3 Code that reads threads and answers them. You can revoke it there too.";
+
+/* Tasks, focus and units */
+"Focus session finished" = "Focus session finished";
+"Time for a break. Finished today: %d" = "Time for a break. Finished today: %d";
+"This link was not opened" = "This link was not opened";
+"The meeting holds a link VoidBar does not trust: %@" = "The meeting holds a link VoidBar does not trust: %@";
+"VoidBar Preferences" = "VoidBar Preferences";
+"This is not a calendar link. It starts with https:// or webcal://." = "This is not a calendar link. It starts with https:// or webcal://.";
+"TickTick did not accept the link. Copy it again from TickTick." = "TickTick did not accept the link. Copy it again from TickTick.";
+"There is no calendar behind this link. Copy it again from TickTick." = "There is no calendar behind this link. Copy it again from TickTick.";
+"Paste its calendar link in Preferences." = "Paste its calendar link in Preferences.";
+"Tasks did not load" = "Tasks did not load";
+"Calendar link" = "Calendar link";
+"Connected. Tasks to do: %d" = "Connected. Tasks to do: %d";
+"Turn on the calendar subscription in TickTick's settings on the web and paste its link here. VoidBar reads it every 15 minutes and changes nothing in TickTick." = "Turn on the calendar subscription in TickTick's settings on the web and paste its link here. VoidBar reads it every 15 minutes and changes nothing in TickTick.";
+"Paste your script here…" = "Paste your script here…";
+"From the start" = "From the start";
+"%d min" = "%d min";
+"%.1f MB/s" = "%.1f MB/s";
+"%.0f KB/s" = "%.0f KB/s";
+"%ds" = "%ds";
+"%dm" = "%dm";
+"%dh %02dm" = "%dh %02dm";
+"5 hours, left" = "5 hours, left";

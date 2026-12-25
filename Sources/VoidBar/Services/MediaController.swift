@@ -123,6 +123,7 @@ final class MediaController: ObservableObject {
 
         let elapsed = snapshot.projectedElapsed()
         let key = "\(snapshot.title)|\(snapshot.artist)|\(snapshot.album)"
+        let isNewTrack = track?.key != key
         track = Track(title: snapshot.title, artist: snapshot.artist, album: snapshot.album, key: key)
         isPlaying = snapshot.isPlaying || snapshot.rate > 0
         duration = snapshot.duration
@@ -130,7 +131,12 @@ final class MediaController: ObservableObject {
 
         // A player needs a moment to act on a seek, and until it does it keeps
         // reporting the old position. Accepting that would yank the bar back.
-        if let pending = pendingSeek {
+        if isNewTrack {
+            // Nothing of the last track's position applies to this one, not
+            // even when the two happen to be close.
+            pendingSeek = nil
+            setAnchor(duration > 0 ? min(elapsed, duration) : elapsed)
+        } else if let pending = pendingSeek {
             let settled = abs(elapsed - pending.target) < 2.5
             let expired = Date().timeIntervalSince(pending.at) > 1.5
             if settled || expired {
@@ -209,10 +215,11 @@ final class MediaController: ObservableObject {
 
             self.activeApp = state.app
             self.sourceName = state.app.displayName
+            let isNewTrack = self.track?.key != state.key
             self.track = Track(title: state.title, artist: state.artist, album: state.album, key: state.key)
             self.isPlaying = state.isPlaying
             self.duration = state.duration
-            self.adopt(state.position)
+            if isNewTrack { self.setAnchor(state.position) } else { self.adopt(state.position) }
             self.updateTicker()
 
             guard self.artworkKey != state.key else { return }

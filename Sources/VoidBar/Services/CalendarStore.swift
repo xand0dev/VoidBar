@@ -202,7 +202,8 @@ final class CalendarStore: ObservableObject {
             .map { event in
                 let link = MeetingLink.find(in: event)
                 return Meeting(
-                    id: event.eventIdentifier ?? "\(event.startDate.timeIntervalSince1970)-\(event.title ?? "")",
+                    // Every repeat of an event carries the same identifier.
+                    id: "\(event.eventIdentifier ?? event.title ?? "")@\(event.startDate.timeIntervalSince1970)",
                     title: event.title ?? localized("Untitled"),
                     start: event.startDate,
                     end: event.endDate,
@@ -221,10 +222,11 @@ final class CalendarStore: ObservableObject {
             NSWorkspace.shared.open(link)
         } else {
             let alert = NSAlert()
-            alert.messageText = "Security Warning"
-            alert.informativeText = "VoidBar blocked an attempt to open a calendar link with an unsafe or unrecognized format: \(link.absoluteString)"
+            alert.messageText = localized("This link was not opened")
+            alert.informativeText = localized("The meeting holds a link VoidBar does not trust: %@", link.absoluteString)
             alert.alertStyle = .warning
             alert.addButton(withTitle: "OK")
+            NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
         }
     }
@@ -267,7 +269,7 @@ enum MeetingLink {
         "whereby.com": "Whereby",
         "meet.jit.si": "Jitsi",
         "discord.gg": "Discord",
-        "telemost.yandex.ru": "Телемост",
+        "telemost.yandex.ru": "Telemost",
     ]
 
     private static let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)

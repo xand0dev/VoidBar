@@ -6,9 +6,9 @@ VoidBar is local-first and has no analytics, advertising, user accounts, or proj
 
 | Feature | Destination | Data sent | When |
 | --- | --- | --- | --- |
-| Weather location | `https://ipapi.co/json/` | The requester's public IP is visible to the service as part of a normal HTTPS request. | After the Weather tab is first opened and every 30 minutes afterward while VoidBar runs. |
-| Weather forecast | `https://api.open-meteo.com/` | Approximate latitude and longitude returned by the location service. | After a successful weather-location request. |
-| TickTick | The iCal URL entered in settings | A normal HTTPS request to that URL; the URL itself may contain a private subscription token. | After configuration and every 15 minutes while VoidBar runs. |
+| Weather location | `https://ipapi.co/json/` | The requester's public IP is visible to the service as part of a normal HTTPS request. | After the Weather tab is first opened, at most once in six hours, while VoidBar runs. |
+| Weather forecast | `https://api.open-meteo.com/` | Approximate latitude and longitude returned by the location service. | After the Weather tab is first opened, and every 30 minutes afterward. |
+| TickTick | The calendar link entered in Preferences, always over HTTPS | A normal HTTPS request to that URL; the URL itself may contain a private subscription token. | After configuration and every 15 minutes while VoidBar runs. |
 | Spotify artwork | `i.scdn.co`, `mosaic.scdn.co`, or `lineup-images.scdn.co` | A normal HTTPS image request. Cookies and URL caching are disabled. | When compatible Spotify artwork is available. |
 | Claude plan limits | `https://api.anthropic.com/api/oauth/usage` | Claude Code's own sign-in token, read from the login Keychain after macOS asks you, as a normal HTTPS request with no cookies or cache. The answer holds only usage percentages and reset times. | Only when you press ↻ on a Claude card in the Usage tab. Never in the background. VoidBar never refreshes or changes Claude Code's sign-in. |
 | T3 Code | `127.0.0.1`, the T3 Code server on this Mac | VoidBar's own key, and the answers and messages you send to a thread. The server returns your threads: titles, state, requests, and recent steps. T3 Code passes answers and messages on to the provider that runs the thread. | Only after you press **Connect**, while T3 Code runs. |
@@ -20,11 +20,12 @@ VoidBar does not send notes, snippets, clipboard contents, file-shelf paths, cal
 
 | Data | Storage | Lifetime |
 | --- | --- | --- |
-| Clipboard history | Process memory only | Cleared when VoidBar quits; concealed password-manager entries are ignored. |
+| Clipboard history | Process memory only | Cleared when VoidBar quits; entries that password managers mark as private are ignored. |
 | Copied images | `~/Pictures/VoidBar/` | Kept until the user disables saving or moves the folder contents to Trash from the menu bar. |
 | File shelf | File paths in macOS preferences | Kept across launches; source files are never copied or uploaded by the shelf. |
 | Notes | `~/Library/Application Support/VoidBar/notes.json` | Kept until deleted in the app. The file is set to owner-only permissions where supported. |
 | Snippets | `~/Library/Application Support/VoidBar/snippets.json` | Kept until deleted in the app or file. The file is set to owner-only permissions where supported. |
+| Unreadable notes or snippets | `notes-unreadable-*.json` and `snippets-unreadable-*.json` in the same folder | Written only when VoidBar cannot read your file, so nothing in it is lost. Kept until you delete it. Owner-only permissions. |
 | Teleprompter text | macOS preferences | Kept across launches. |
 | Pomodoro totals, tab layout, and settings | macOS preferences | Kept across launches. |
 | TickTick subscription URL | macOS preferences | Kept until removed from settings. Treat this URL as a secret because it may contain an access token. |

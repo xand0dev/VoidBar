@@ -123,7 +123,9 @@ struct CalendarPane: View {
 
     static let clock: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
+        // The Mac's own choice between 15:00 and 3:00 PM.
+        formatter.locale = .current
+        formatter.setLocalizedDateFormatFromTemplate("jmm")
         return formatter
     }()
 

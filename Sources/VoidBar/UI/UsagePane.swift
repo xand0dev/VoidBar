@@ -153,7 +153,7 @@ private struct PowerBay: View {
 
     private func readout(left: Double, usage: AgentUsage) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(localized("5 hours"))
+            Text(localized("5 hours, left"))
                 .font(Theme.footnote)
                 .foregroundStyle(Theme.tertiary)
             Text("\(Int(left.rounded()))%")
@@ -162,30 +162,36 @@ private struct PowerBay: View {
                 .contentTransition(.numericText())
                 .lineLimit(1)
                 .fixedSize()
-            Text(usage.session.map { UsageFormat.reset($0, now: now) } ?? "")
+            Text(usage.session.map { UsageFormat.resetShort($0, now: now) } ?? "")
                 .font(Theme.footnote)
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
+                .help(usage.session.map { UsageFormat.reset($0, now: now) } ?? "")
             if let weekly = usage.weekly?.current(at: now) {
+                // What is left, like the number above it.
+                let weekLeft = max(0, 100 - weekly.usedPercent)
                 HStack(spacing: 5) {
                     Text(localized("Week"))
                         .foregroundStyle(Theme.tertiary)
+                        .lineLimit(1)
+                        .fixedSize()
                     Capsule().fill(Color.white.opacity(0.08))
                         .overlay(alignment: .leading) {
                             GeometryReader { geo in
                                 Capsule().fill(Theme.secondary)
-                                    .frame(width: geo.size.width * min(1, weekly.usedPercent / 100))
+                                    .frame(width: geo.size.width * min(1, weekLeft / 100))
                             }
                         }
                         .frame(height: 3)
-                    Text("\(Int(weekly.usedPercent.rounded()))%")
+                    Text("\(Int(weekLeft.rounded()))%")
                         .font(Theme.numeral(10, weight: .semibold))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize()
                 }
                 .font(Theme.footnote)
                 .padding(.top, 5)
+                .help(UsageFormat.reset(weekly, now: now))
             }
         }
     }
@@ -324,6 +330,13 @@ enum UsageFormat {
         return localized("Resets %@", formatter.string(from: resetsAt))
     }
 
+    /// "Resets in 2h 14m", for the narrow column beside the battery.
+    static func resetShort(_ window: UsageWindow, now: Date) -> String {
+        guard !window.hasReset(at: now), let resetsAt = window.resetsAt,
+              resetsAt.timeIntervalSince(now) < 24 * 3600 else { return reset(window, now: now) }
+        return localized("Resets in %@", duration(resetsAt.timeIntervalSince(now), style: .abbreviated))
+    }
+
     static func updated(_ date: Date, now: Date = Date()) -> String {
         let elapsed = now.timeIntervalSince(date)
         if elapsed < 60 { return localized("just now") }
@@ -331,12 +344,14 @@ enum UsageFormat {
     }
 
     /// "2 h 5 min", "12 min", "3 d 4 h" — two units at most.
-    static func duration(_ seconds: TimeInterval) -> String {
+    static func duration(
+        _ seconds: TimeInterval, style: DateComponentsFormatter.UnitsStyle = .short
+    ) -> String {
         let formatter = DateComponentsFormatter()
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = Locale(identifier: appLanguage)
         formatter.calendar = calendar
-        formatter.unitsStyle = .short
+        formatter.unitsStyle = style
         formatter.maximumUnitCount = 2
         formatter.allowedUnits = seconds >= 24 * 3600 ? [.day, .hour] : [.hour, .minute]
         return formatter.string(from: max(60, seconds)) ?? ""
