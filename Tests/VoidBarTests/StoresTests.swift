@@ -3,7 +3,8 @@ import XCTest
 
 @MainActor
 final class StoresTests: XCTestCase {
-    private var folder: URL!
+    // XCTest calls setUp and tearDown outside the main actor, one test at a time.
+    nonisolated(unsafe) private var folder: URL!
 
     override func setUpWithError() throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("voidbar-\(UUID().uuidString)")
@@ -127,7 +128,7 @@ final class StoresTests: XCTestCase {
 
     func testNetworkCountersWrap() {
         let moved = SystemMonitorStore.moved(
-            from: ["en0": .init(received: .max - 9, sent: 5)],
+            from: ["en0": .init(received: UInt32.max - 9, sent: 5)],
             to: ["en0": .init(received: 10, sent: 25), "en5": .init(received: 900, sent: 900)]
         )
         XCTAssertEqual(moved.received, 20)
