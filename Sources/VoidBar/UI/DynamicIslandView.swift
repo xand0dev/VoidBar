@@ -99,7 +99,7 @@ struct DynamicIslandView: View {
             .fixedSize()
         case .weather:
             if let weather = vm.weather.weather {
-                Text(String(format: "%.0f°", weather.temperature))
+                Text(degrees(weather.temperature))
                     .font(Theme.numeral(12))
                     .foregroundStyle(.white)
                     .fixedSize()

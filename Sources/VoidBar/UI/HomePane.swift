@@ -90,7 +90,7 @@ struct HomePane: View {
             return make(latest?.text.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: .newlines).first)
         case .tasks: return make(vm.tickTick.tasks.first { !$0.isCompleted }?.title)
         case .calendar: return make(vm.calendar.next?.title)
-        case .weather: return make(vm.weather.weather.map { String(format: "%.0f°", $0.temperature) })
+        case .weather: return make(vm.weather.weather.map { degrees($0.temperature) })
         case .shelf: return vm.shelf.items.isEmpty ? nil : make("\(vm.shelf.items.count)")
         case .snippets, .monitor, .limits, .nowPlaying: return nil
         }

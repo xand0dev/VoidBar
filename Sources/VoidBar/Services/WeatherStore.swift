@@ -15,6 +15,11 @@ struct WeatherData {
     let hourly: [HourlyWeather]
 }
 
+/// Whole degrees. Adding zero turns the "-0" of a light frost into "0".
+func degrees(_ temperature: Double) -> String {
+    String(format: "%.0f°", temperature.rounded(.toNearestOrEven) + 0)
+}
+
 @MainActor
 final class WeatherStore: ObservableObject {
     @Published var weather: WeatherData?
