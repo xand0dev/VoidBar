@@ -42,7 +42,7 @@ struct WeatherPane: View {
                 Image(systemName: WeatherSymbols.symbol(for: weather.condition))
                     .symbolRenderingMode(.multicolor)
                     .font(.system(size: 34))
-                Text(String(format: "%.0f°", weather.temperature))
+                Text(degrees(weather.temperature))
                     .font(Theme.numeral(44, weight: .medium))
                     .foregroundStyle(Theme.primary)
             }
@@ -66,7 +66,7 @@ struct WeatherPane: View {
     private func range(_ hours: [HourlyWeather]) -> String? {
         let temps = hours.prefix(12).map(\.temperature)
         guard let low = temps.min(), let high = temps.max() else { return nil }
-        return String(format: "↓ %.0f°   ↑ %.0f°", low, high)
+        return "↓ \(degrees(low))   ↑ \(degrees(high))"
     }
 
     private func hourly(_ hours: [HourlyWeather]) -> some View {
@@ -82,7 +82,7 @@ struct WeatherPane: View {
                             .symbolRenderingMode(.multicolor)
                             .font(.system(size: 15))
                             .frame(height: 18)
-                        Text(String(format: "%.0f°", hour.temperature))
+                        Text(degrees(hour.temperature))
                             .font(Theme.numeral(13))
                             .foregroundStyle(Theme.primary)
                     }

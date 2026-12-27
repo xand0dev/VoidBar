@@ -4,6 +4,10 @@ All notable changes to VoidBar are documented in this file. Versions before 0.6.
 
 ## [Unreleased]
 
+### Fixed
+
+- A light frost reads "0°" instead of "-0°".
+
 ## [0.9.0] - 2026-12-25
 
 T3 Code in the notch, a New Year look, and a pass over every tab.
