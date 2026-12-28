@@ -22,4 +22,10 @@ final class TimeLabelTests: XCTestCase {
         XCTAssertEqual(CalendarPane.daysAhead(from: now, to: try date(14, 9), calendar: calendar), 2)
         XCTAssertEqual(CalendarPane.daysAhead(from: now, to: try date(15, 10), calendar: calendar), 3)
     }
+
+    @MainActor
+    func testSpeedNeverReadsAThousandKilobytes() {
+        XCTAssertEqual(MonitorPane.formatSpeed(999.4 * 1024), localized("%.0f KB/s", 999.0))
+        XCTAssertEqual(MonitorPane.formatSpeed(999.6 * 1024), localized("%.1f MB/s", 1.0))
+    }
 }

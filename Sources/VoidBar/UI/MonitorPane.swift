@@ -57,15 +57,16 @@ struct MonitorPane: View {
     private func speedRow(symbol: String, value: Double, tint: Color) -> some View {
         HStack(spacing: 7) {
             IconChip(symbol: symbol, tint: tint, size: 20)
-            Text(formatSpeed(value))
+            Text(Self.formatSpeed(value))
                 .font(Theme.numeral(15))
                 .foregroundStyle(Theme.primary)
         }
     }
 
-    private func formatSpeed(_ bytesPerSecond: Double) -> String {
+    /// Rounds before choosing the unit, so "1000 KB/s" never appears.
+    static func formatSpeed(_ bytesPerSecond: Double) -> String {
         let kilobytes = bytesPerSecond / 1024
-        return kilobytes >= 1000
+        return kilobytes.rounded() >= 1000
             ? localized("%.1f MB/s", kilobytes / 1024)
             : localized("%.0f KB/s", kilobytes)
     }
