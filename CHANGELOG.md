@@ -7,6 +7,7 @@ All notable changes to VoidBar are documented in this file. Versions before 0.6.
 ### Fixed
 
 - A light frost reads "0°" instead of "-0°".
+- Tracks longer than an hour show hours: "1:15:00" instead of "75:00".
 
 ## [0.9.0] - 2026-12-25
 
