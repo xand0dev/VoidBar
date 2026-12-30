@@ -9,6 +9,7 @@ All notable changes to VoidBar are documented in this file. Versions before 0.6.
 - A light frost reads "0°" instead of "-0°".
 - Tracks longer than an hour show hours: "1:15:00" instead of "75:00".
 - A meeting the day after tomorrow is no longer called "tomorrow" when it is less than 48 hours away.
+- Network speed just under a megabyte reads "1.0 MB/s" instead of "1000 KB/s".
 
 ## [0.9.0] - 2026-12-25
 
