@@ -9,4 +9,17 @@ final class TimeLabelTests: XCTestCase {
         XCTAssertEqual(formatTime(4500), "1:15:00")
         XCTAssertEqual(formatTime(.infinity), "--:--")
     }
+
+    @MainActor
+    func testDaysAheadCountsMidnights() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Kyiv"))
+        func date(_ day: Int, _ hour: Int) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour)))
+        }
+        let now = try date(12, 10)
+        XCTAssertEqual(CalendarPane.daysAhead(from: now, to: try date(13, 23), calendar: calendar), 1)
+        XCTAssertEqual(CalendarPane.daysAhead(from: now, to: try date(14, 9), calendar: calendar), 2)
+        XCTAssertEqual(CalendarPane.daysAhead(from: now, to: try date(15, 10), calendar: calendar), 3)
+    }
 }

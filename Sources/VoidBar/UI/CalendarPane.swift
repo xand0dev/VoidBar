@@ -163,8 +163,17 @@ struct CalendarPane: View {
             let rest = minutes % 60
             return rest == 0 ? localized("in %d h", hours) : localized("in %d h %d min", hours, rest)
         }
-        let days = hours / 24
+        let days = daysAhead(from: now, to: meeting.start)
         return days == 1 ? localized("tomorrow") : localized("in %d d", days)
+    }
+
+    /// Counts midnights, not 24-hour spans: 47 hours ahead is the day after
+    /// tomorrow. At least one, for the 25-hour day when the clocks go back.
+    static func daysAhead(from now: Date, to start: Date, calendar: Foundation.Calendar = .current) -> Int {
+        let days = calendar.dateComponents(
+            [.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: start)
+        ).day ?? 1
+        return max(1, days)
     }
 
     // MARK: - States
